@@ -7,6 +7,7 @@ import { normalizeColaboradores, type Ticket, type ColumnOption } from '../../TY
 
 export interface BoardColumnProps {
   column: ColumnOption;
+  isFirstColumn?: boolean;
   tickets: Ticket[];
   totalTickets: number;
   currentPage: number;
@@ -23,6 +24,7 @@ export interface BoardColumnProps {
 
 export const BoardColumn: React.FC<BoardColumnProps> = ({
   column,
+  isFirstColumn = false,
   tickets,
   totalTickets,
   currentPage,
@@ -50,14 +52,17 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
   const to = Math.min(startIndex + pageSize, totalTickets);
 
   return (
-    <div className="col-12 col-sm-6 col-lg-3">
+    <div className="board-column-item">
       <section className="h-100 d-flex flex-column bg-white rounded-3 shadow-sm border border-light-subtle p-3">
         {/* Encabezado de Columna */}
         <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-light">
-          <div className="d-flex align-items-center gap-2">
-            <span className={`column-dot column-dot-${column.id}`} />
-            <h6 className="mb-0 fw-bold text-dark text-uppercase">{column.title}</h6>
-            <span className="badge rounded-pill bg-light text-secondary border">
+          <div className="d-flex align-items-center gap-2 min-w-0">
+            <span
+              className="column-dot flex-shrink-0"
+              style={{ backgroundColor: column.color || 'var(--coopya-navy)' }}
+            />
+            <h6 className="mb-0 fw-bold text-dark text-uppercase text-truncate">{column.title}</h6>
+            <span className="badge rounded-pill bg-light text-secondary border flex-shrink-0">
               {totalTickets}
             </span>
           </div>
@@ -77,11 +82,11 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
 
         {/* Lista de Tarjetas */}
         <div className="d-flex flex-column gap-3 flex-grow-1">
-          {isLoading && column.id === 1 && (
+          {isLoading && isFirstColumn && (
             <span className="small text-secondary">Cargando tickets…</span>
           )}
 
-          {errorMessage && column.id === 1 && (
+          {errorMessage && isFirstColumn && (
             <span className="small text-danger">{errorMessage}</span>
           )}
 

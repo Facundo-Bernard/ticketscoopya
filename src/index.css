@@ -1703,3 +1703,26 @@ body {
   margin-bottom: 0.5rem !important;
   border: 1px solid #e2e8f0;
 }
+
+/* Contenedor con scroll horizontal estilo Trello para columnas configurables */
+.board-columns-scroll {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 1rem;
+  overflow-x: auto;
+  padding: 0 1rem 0.75rem;
+  scrollbar-width: thin;
+}
+
+.board-column-item {
+  flex: 1 0 300px;
+  min-width: 300px;
+}
+
+@media (max-width: 575.98px) {
+  .board-column-item {
+    flex: 0 0 86vw;
+    min-width: 270px;
+  }
+}

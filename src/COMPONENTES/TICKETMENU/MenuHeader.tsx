@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Header from '../HEADER/Header';
 import { authService } from '../../SERVICES/authService';
 import requesterService from '../../SERVICES/requesterService';
+import reminderService from '../../SERVICES/reminderService';
 import { AccessCodesModal, OperadoresModal, useOperadoresManager } from '../USUARIOS';
+import { ColumnasModal, useColumnasManager } from '../COLUMNAS';
 
 export interface MenuHeaderProps {
   showFinished: boolean;
@@ -18,9 +21,12 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({
   const user = authService.getUser();
   const isAdmin = authService.isAdmin();
   const [isOperatorsOpen, setIsOperatorsOpen] = useState(false);
+  const [isColumnsOpen, setIsColumnsOpen] = useState(false);
   const [isAccessCodesOpen, setIsAccessCodesOpen] = useState(false);
   const [pendingCodesCount, setPendingCodesCount] = useState(0);
+  const [activeRemindersCount, setActiveRemindersCount] = useState(0);
   const operators = useOperadoresManager();
+  const columnsManager = useColumnasManager();
 
   const refreshPendingCodesCount = useCallback(async () => {
     if (!user) return;
@@ -32,24 +38,43 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({
     }
   }, [user]);
 
+  const refreshActiveRemindersCount = useCallback(async () => {
+    if (!user) return;
+    try {
+      const list = await reminderService.listReminders();
+      setActiveRemindersCount(
+        list.filter((r) => r.estado === 'pendiente' && r.alertaActiva).length,
+      );
+    } catch {
+      // Ignorar fallos temporales
+    }
+  }, [user]);
+
   useEffect(() => {
     if (!user) return;
     let active = true;
     Promise.resolve().then(async () => {
       if (active) {
-        await refreshPendingCodesCount();
+        await Promise.all([refreshPendingCodesCount(), refreshActiveRemindersCount()]);
       }
     });
 
     const handleCodeEvent = () => {
       void refreshPendingCodesCount();
     };
+    const handleReminderEvent = () => {
+      void refreshActiveRemindersCount();
+    };
     window.addEventListener('tickets:requester_code_updated', handleCodeEvent);
+    window.addEventListener('tickets:reminders_updated', handleReminderEvent);
+    window.addEventListener('tickets:reminder_fired', handleReminderEvent);
     return () => {
       active = false;
       window.removeEventListener('tickets:requester_code_updated', handleCodeEvent);
+      window.removeEventListener('tickets:reminders_updated', handleReminderEvent);
+      window.removeEventListener('tickets:reminder_fired', handleReminderEvent);
     };
-  }, [user, refreshPendingCodesCount]);
+  }, [user, refreshPendingCodesCount, refreshActiveRemindersCount]);
 
   const handleOpenOperators = () => {
     operators.resetForm();
@@ -60,6 +85,17 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({
   const handleCloseOperators = () => {
     setIsOperatorsOpen(false);
     operators.resetForm();
+  };
+
+  const handleOpenColumns = () => {
+    columnsManager.resetForm();
+    setIsColumnsOpen(true);
+    void columnsManager.loadColumns();
+  };
+
+  const handleCloseColumns = () => {
+    setIsColumnsOpen(false);
+    columnsManager.resetForm();
   };
 
   return (
@@ -80,36 +116,67 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({
           </button>
 
           {user && (
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-secondary px-3 fw-medium d-inline-flex align-items-center gap-1"
-              onClick={() => setIsAccessCodesOpen(true)}
-              title="Códigos temporales de historial para solicitantes"
-            >
-              <span>Códigos</span>
-              {pendingCodesCount > 0 && (
-                <span
-                  className="badge rounded-pill"
-                  style={{
-                    fontSize: '10px',
-                    backgroundColor: 'var(--coopya-red)',
-                    color: '#ffffff',
-                  }}
-                >
-                  {pendingCodesCount}
-                </span>
-              )}
-            </button>
+            <>
+              <Link
+                to="/recordatorios"
+                className="btn btn-sm btn-outline-secondary px-3 fw-medium d-inline-flex align-items-center gap-1"
+                title="Apartado de recordatorios programados y feriados"
+              >
+                <span>Recordatorios</span>
+                {activeRemindersCount > 0 && (
+                  <span
+                    className="badge rounded-pill"
+                    style={{
+                      fontSize: '10px',
+                      backgroundColor: 'var(--coopya-red)',
+                      color: '#ffffff',
+                    }}
+                  >
+                    {activeRemindersCount}
+                  </span>
+                )}
+              </Link>
+
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary px-3 fw-medium d-inline-flex align-items-center gap-1"
+                onClick={() => setIsAccessCodesOpen(true)}
+                title="Códigos temporales de historial para solicitantes"
+              >
+                <span>Códigos</span>
+                {pendingCodesCount > 0 && (
+                  <span
+                    className="badge rounded-pill"
+                    style={{
+                      fontSize: '10px',
+                      backgroundColor: 'var(--coopya-red)',
+                      color: '#ffffff',
+                    }}
+                  >
+                    {pendingCodesCount}
+                  </span>
+                )}
+              </button>
+            </>
           )}
 
           {isAdmin && (
-            <button
-              type="button"
-              className="btn btn-sm btn-coopya-red px-3"
-              onClick={handleOpenOperators}
-            >
-              Operadores
-            </button>
+            <>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary px-3 fw-medium"
+                onClick={handleOpenColumns}
+              >
+                Columnas
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-coopya-red px-3"
+                onClick={handleOpenOperators}
+              >
+                Operadores
+              </button>
+            </>
           )}
 
           {user && (
@@ -144,24 +211,45 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({
       )}
 
       {isAdmin && (
-        <OperadoresModal
-          isOpen={isOperatorsOpen}
-          users={operators.users}
-          currentUserEmail={operators.currentUserEmail}
-          isLoading={operators.isLoading}
-          isSaving={operators.isSaving}
-          editingUser={operators.editingUser}
-          confirmDeleteId={operators.confirmDeleteId}
-          form={operators.form}
-          onClose={handleCloseOperators}
-          onChangeForm={operators.setForm}
-          onSubmit={operators.handleSubmit}
-          onStartEdit={operators.startEdit}
-          onCancelEdit={operators.resetForm}
-          onToggleActive={operators.handleToggleActive}
-          onRequestDelete={operators.setConfirmDeleteId}
-          onConfirmDelete={operators.handleDelete}
-        />
+        <>
+          <ColumnasModal
+            isOpen={isColumnsOpen}
+            columns={columnsManager.columns}
+            isLoading={columnsManager.isLoading}
+            isSaving={columnsManager.isSaving}
+            editingColumn={columnsManager.editingColumn}
+            confirmDeleteId={columnsManager.confirmDeleteId}
+            form={columnsManager.form}
+            onClose={handleCloseColumns}
+            onChangeForm={columnsManager.setForm}
+            onSubmit={columnsManager.handleSubmit}
+            onStartEdit={columnsManager.startEdit}
+            onCancelEdit={columnsManager.resetForm}
+            onToggleVisible={columnsManager.handleToggleVisible}
+            onMove={columnsManager.handleMove}
+            onRequestDelete={columnsManager.setConfirmDeleteId}
+            onConfirmDelete={columnsManager.handleDelete}
+          />
+
+          <OperadoresModal
+            isOpen={isOperatorsOpen}
+            users={operators.users}
+            currentUserEmail={operators.currentUserEmail}
+            isLoading={operators.isLoading}
+            isSaving={operators.isSaving}
+            editingUser={operators.editingUser}
+            confirmDeleteId={operators.confirmDeleteId}
+            form={operators.form}
+            onClose={handleCloseOperators}
+            onChangeForm={operators.setForm}
+            onSubmit={operators.handleSubmit}
+            onStartEdit={operators.startEdit}
+            onCancelEdit={operators.resetForm}
+            onToggleActive={operators.handleToggleActive}
+            onRequestDelete={operators.setConfirmDeleteId}
+            onConfirmDelete={operators.handleDelete}
+          />
+        </>
       )}
     </>
   );

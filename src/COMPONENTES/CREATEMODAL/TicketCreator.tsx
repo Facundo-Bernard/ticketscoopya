@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-bootstrap';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../../REDUX/store';
 import { useTicketForm } from './useTicketForm';
 import { TICKET_COLUMNS, type Ticket } from '../../TYPES';
 import { TicketFormCampos, TicketFormImagenes, TicketFormFooter, TicketFrecuencia } from '../COMPONENTESFORM';
@@ -39,6 +41,8 @@ export const TicketCreator: React.FC<TicketCreatorModalProps> = ({
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const prevIsOpenRef = useRef(isOpen);
   const backdropMouseDownRef = useRef(false);
+  const configuredCols = useSelector((state: RootState) => state.columns.items);
+  const columns = configuredCols.length > 0 ? configuredCols : TICKET_COLUMNS;
 
   useEffect(() => {
     if (isOpen && !prevIsOpenRef.current) {
@@ -80,7 +84,7 @@ export const TicketCreator: React.FC<TicketCreatorModalProps> = ({
 
   if (!isOpen) return null;
 
-  const columnaActual = TICKET_COLUMNS.find((c) => Number(c.id) === Number(ticketData.columna));
+  const columnaActual = columns.find((c) => Number(c.id) === Number(ticketData.columna));
 
   return (
     <>
@@ -149,7 +153,7 @@ export const TicketCreator: React.FC<TicketCreatorModalProps> = ({
                   showPrioridad={true}
                 />
 
-                {Number(ticketData.columna) === 4 && (
+                {columnaActual?.permiteFrecuencia && (
                   <TicketFrecuencia
                     frecuencia={ticketData.frecuencia}
                     onChange={handleFrecuenciaChange}

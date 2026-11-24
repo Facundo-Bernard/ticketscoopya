@@ -113,8 +113,10 @@ export const fetchAllColumns = createAsyncThunk<
 >(
   'tickets/fetchAllColumns',
   async ({ filters, incluirResueltos, pageSize = 4, silent = false, resetPage = false }, { dispatch, getState }) => {
-    const columns = [1, 2, 3, 4]
     const state = getState() as RootState
+    const configuredCols = state?.columns?.items || []
+    const visibleColIds = configuredCols.filter((c) => c.visible).map((c) => c.id)
+    const columns = visibleColIds.length > 0 ? visibleColIds : [1, 2, 3, 4]
     await Promise.all(
       columns.map((columna) => {
         const colPage = resetPage ? 1 : (state?.tickets?.byColumn?.[columna]?.page || 1)

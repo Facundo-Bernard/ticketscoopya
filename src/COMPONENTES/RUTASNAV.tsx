@@ -1,6 +1,7 @@
 import { Route, Routes, Navigate } from 'react-router-dom';
 import { TicketCreatorUser } from '../COMPONENTES/CREATEMODAL';
 import TicketMenu from '../COMPONENTES/TICKETMENU/MENU';
+import { RecordatoriosPanel } from '../COMPONENTES/RECORDATORIOS';
 import Login from './AUTH/Login';
 import ProtectedRoute from './AUTH/ProtectedRoute';
 
@@ -19,6 +20,16 @@ function RUTASNAV() {
         element={
           <ProtectedRoute>
             <TicketMenu />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Apartado de recordatorios dinámicos y feriados */}
+      <Route
+        path="/recordatorios"
+        element={
+          <ProtectedRoute>
+            <RecordatoriosPanel />
           </ProtectedRoute>
         }
       />

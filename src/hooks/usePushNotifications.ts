@@ -70,7 +70,11 @@ export function usePushNotifications() {
       }
 
       // 2. Obtener clave pública VAPID del backend
-      const vapidKey = await notificationService.getVapidPublicKey()
+      const vapidKey = (await notificationService.getVapidPublicKey())?.trim()
+      if (!vapidKey) {
+        toast.warning('Las notificaciones push no están habilitadas en este servidor (falta VAPID_PUBLIC_KEY en el .env del backend).')
+        return false
+      }
       const convertedKey = urlBase64ToUint8Array(vapidKey)
 
       // 3. Registrar suscripción en el PushManager del Service Worker

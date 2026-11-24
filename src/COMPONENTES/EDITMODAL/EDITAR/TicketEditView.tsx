@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { Alert } from 'react-bootstrap';
-import type { Ticket } from '../../../TYPES';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../../../REDUX/store';
+import { TICKET_COLUMNS, type Ticket } from '../../../TYPES';
 import type { TicketImageChanges } from '../../../SERVICES/ticketService';
 import { useTicketEdit } from './useTicketEdit';
 import {
@@ -38,6 +40,10 @@ export const TicketEditView: React.FC<TicketEditViewProps> = ({
     handleImageRemove,
     handleSubmit
   } = useTicketEdit(ticket, onSave);
+
+  const configuredCols = useSelector((state: RootState) => state.columns.items);
+  const columns = configuredCols.length > 0 ? configuredCols : TICKET_COLUMNS;
+  const selectedColumn = columns.find((c) => Number(c.id) === Number(formData.columnId));
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -87,7 +93,7 @@ export const TicketEditView: React.FC<TicketEditViewProps> = ({
             showEmail={false}
           />
 
-          {Number(formData.columnId) === 4 && (
+          {selectedColumn?.permiteFrecuencia && (
             <div className="mb-3">
               <TicketFrecuencia
                 frecuencia={formData.frecuencia}

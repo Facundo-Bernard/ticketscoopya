@@ -1,12 +1,9 @@
 import { ModalConfirmarEliminar, ModalTicket } from '../EDITMODAL'
 import { TicketCreator } from '../CREATEMODAL'
-import { TICKET_COLUMNS } from '../../TYPES'
 import { useTicketsBoard } from '../../hooks'
 import MenuHeader from './MenuHeader'
 import BoardColumn from './BoardColumn'
 import { FilterPanel } from './FILTROS'
-
-const columns = TICKET_COLUMNS
 
 export default function Menu() {
   const {
@@ -22,6 +19,7 @@ export default function Menu() {
     clearFilters,
     toggleFiltersOpen,
     byColumn,
+    columns,
     onColumnPageChange,
     detailModal,
     createModal,
@@ -58,14 +56,15 @@ export default function Menu() {
         onClear={clearFilters}
       />
 
-      <div className="container-fluid flex-grow-1 pt-3 pb-4">
-        <div className="row g-3 px-3">
-          {columns.map((column) => {
+      <div className="container-fluid flex-grow-1 pt-3 pb-4 px-0">
+        <div className="board-columns-scroll">
+          {columns.map((column, index) => {
             const colData = byColumn?.[column.id] || { items: [], total: 0, page: 1, pageSize: 4, isLoading: false }
             return (
               <BoardColumn
                 key={column.id}
                 column={column}
+                isFirstColumn={index === 0}
                 tickets={colData.items}
                 totalTickets={colData.total}
                 currentPage={colData.page}

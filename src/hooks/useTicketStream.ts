@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useDispatch } from 'react-redux';
+import { toast } from 'sonner';
 import type { AppDispatch } from '../REDUX/store';
+import { authService } from '../SERVICES/authService';
 import {
   addTicketFromStream,
   updateTicketFromStream,
@@ -9,6 +11,8 @@ import {
   clearTicketLock,
   markTicketAsDeleting,
 } from '../REDUX/ticketsSlice';
+import { setColumnsList } from '../REDUX/columnsSlice';
+import { mapBackendToColumnOption, type BackendColumnResponse } from '../SERVICES/columnService';
 import { mapBackendToFrontendTicket } from '../SERVICES/ticketService';
 import { api, API_BASE_URL } from '../SERVICES/api';
 import type { Ticket } from '../TYPES';
@@ -175,6 +179,56 @@ export function useTicketStream(options?: UseTicketStreamOptions): void {
       }
     };
 
+    const handleColumnasActualizadas = (event: MessageEvent) => {
+      try {
+        if (!event.data || event.data.trim() === '' || event.data.trim() === 'ping') return;
+        const rawData = JSON.parse(event.data) as { columns?: BackendColumnResponse[] };
+        if (Array.isArray(rawData.columns)) {
+          dispatch(setColumnsList(rawData.columns.map(mapBackendToColumnOption)));
+          onResyncRef.current?.();
+        }
+      } catch (err) {
+        console.error('Error procesando evento SSE columnas_actualizadas:', err);
+      }
+    };
+
+    const handleRecordatorioDisparado = (event: MessageEvent) => {
+      try {
+        if (!event.data || event.data.trim() === '' || event.data.trim() === 'ping') return;
+        const rawData = JSON.parse(event.data) as {
+          reminder?: { titulo?: string; descripcion?: string; asignados?: string[]; fecha_objetivo_actual?: string };
+          is_pre_notice?: boolean;
+        };
+        window.dispatchEvent(new CustomEvent('tickets:reminder_fired', { detail: rawData }));
+
+        const rem = rawData.reminder;
+        if (!rem) return;
+
+        const currentUser = authService.getUser();
+        const myEmail = (currentUser?.email || '').trim().toLowerCase();
+        const myName = (currentUser?.nombre || '').trim().toLowerCase();
+        const asignados = (rem.asignados || []).map((a) => a.trim().toLowerCase());
+        const isTarget =
+          asignados.length === 0 ||
+          (myEmail && asignados.includes(myEmail)) ||
+          (myName && asignados.includes(myName));
+
+        if (isTarget) {
+          const prefix = rawData.is_pre_notice ? 'Recordatorio próximo' : '⏰ Recordatorio';
+          toast.info(`${prefix}: ${rem.titulo || 'Tarea pendiente'}`, {
+            description: rem.descripcion || (rem.fecha_objetivo_actual ? `Fecha objetivo: ${rem.fecha_objetivo_actual}` : undefined),
+            duration: 10000,
+          });
+        }
+      } catch (err) {
+        console.error('Error procesando evento SSE recordatorio_disparado:', err);
+      }
+    };
+
+    const handleRecordatoriosActualizados = () => {
+      window.dispatchEvent(new CustomEvent('tickets:reminders_updated'));
+    };
+
     const closeStream = () => {
       if (!eventSource) return;
       eventSource.removeEventListener('nuevo_ticket', handleNuevoTicket as EventListener);
@@ -186,6 +240,9 @@ export function useTicketStream(options?: UseTicketStreamOptions): void {
       eventSource.removeEventListener('nuevo_comentario', handleNuevoComentario as EventListener);
       eventSource.removeEventListener('comentario_eliminado', handleComentarioEliminado as EventListener);
       eventSource.removeEventListener('codigo_acceso_actualizado', handleCodigoAccesoActualizado as EventListener);
+      eventSource.removeEventListener('columnas_actualizadas', handleColumnasActualizadas as EventListener);
+      eventSource.removeEventListener('recordatorio_disparado', handleRecordatorioDisparado as EventListener);
+      eventSource.removeEventListener('recordatorios_actualizados', handleRecordatoriosActualizados as EventListener);
       eventSource.close();
       eventSource = null;
     };
@@ -205,6 +262,9 @@ export function useTicketStream(options?: UseTicketStreamOptions): void {
       es.addEventListener('nuevo_comentario', handleNuevoComentario as EventListener);
       es.addEventListener('comentario_eliminado', handleComentarioEliminado as EventListener);
       es.addEventListener('codigo_acceso_actualizado', handleCodigoAccesoActualizado as EventListener);
+      es.addEventListener('columnas_actualizadas', handleColumnasActualizadas as EventListener);
+      es.addEventListener('recordatorio_disparado', handleRecordatorioDisparado as EventListener);
+      es.addEventListener('recordatorios_actualizados', handleRecordatoriosActualizados as EventListener);
 
       es.onopen = () => {
         if (hasConnectedOnce) {

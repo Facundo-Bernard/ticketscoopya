@@ -1,4 +1,6 @@
 import React from 'react';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../../REDUX/store';
 import { useCatalogs } from '../../COMPOSABLES/useCatalogs';
 import { normalizeColaboradores, TICKET_COLUMNS } from '../../TYPES';
 import { UserCheckIcon } from '../COMUN/Icons';
@@ -44,6 +46,8 @@ export const TicketFormCampos: React.FC<TicketFormCamposProps> = ({
   showPrioridad = true
 }) => {
   const { estados, prioridades, asignables, isLoading } = useCatalogs();
+  const configuredColumns = useSelector((state: RootState) => state.columns.items);
+  const columns = configuredColumns.length > 0 ? configuredColumns : TICKET_COLUMNS;
   const safeEstados = Array.isArray(estados) ? estados : [];
   const safePrioridades = Array.isArray(prioridades) ? prioridades : [];
   const safeAsignables = Array.isArray(asignables) ? asignables : [];
@@ -191,9 +195,9 @@ export const TicketFormCampos: React.FC<TicketFormCamposProps> = ({
                 onChange={onChange}
                 disabled={isSaving}
               >
-                {TICKET_COLUMNS.map((item) => (
+                {columns.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.label}
+                    {item.visible ? item.label : `${item.label} (Oculta)`}
                   </option>
                 ))}
               </select>

@@ -73,13 +73,18 @@ export interface ColumnOption {
   id: number;
   title: string;
   label: string;
+  color: string;
+  orden: number;
+  visible: boolean;
+  permiteFrecuencia: boolean;
+  ticketCount?: number;
 }
 
 export const TICKET_COLUMNS: ColumnOption[] = [
-  { id: 1, title: 'TICKET', label: 'Ticket' },
-  { id: 2, title: 'HITOS', label: 'Hitos' },
-  { id: 3, title: 'TAREAS', label: 'Tareas' },
-  { id: 4, title: 'TAREAS PERIÓDICAS', label: 'Tareas periódicas' },
+  { id: 1, title: 'TICKET', label: 'Ticket', color: '#ef4444', orden: 0, visible: true, permiteFrecuencia: false },
+  { id: 2, title: 'HITOS', label: 'Hitos', color: '#f59e0b', orden: 1, visible: true, permiteFrecuencia: false },
+  { id: 3, title: 'TAREAS', label: 'Tareas', color: '#3b82f6', orden: 2, visible: true, permiteFrecuencia: false },
+  { id: 4, title: 'TAREAS PERIÓDICAS', label: 'Tareas periódicas', color: '#10b981', orden: 3, visible: true, permiteFrecuencia: true },
 ];
 
 export interface OptionItem {
@@ -92,6 +97,58 @@ export interface TicketLock {
   identificador?: string;
   usuario: string;
   expiraEnSegundos?: number;
+}
+
+export type ReminderType =
+  | 'unico'
+  | 'semanal'
+  | 'mensual_dia'
+  | 'mensual_ultimo_habil'
+  | 'fechas_puntuales'
+  | 'anual';
+
+export type BusinessDayAdjustment = 'ninguno' | 'habil_anterior' | 'habil_siguiente';
+export type ReminderStatus = 'pendiente' | 'pausado' | 'completado';
+
+export interface ReminderRule {
+  tipo: ReminderType;
+  fechaUnica?: string | null;
+  diasSemana: number[];
+  diaMes?: number | null;
+  mes?: number | null;
+  fechasPuntuales: string[];
+  ajusteHabil: BusinessDayAdjustment;
+  diasAvisoPrevio: number[];
+}
+
+export interface ReminderItem {
+  id: string;
+  titulo: string;
+  descripcion: string;
+  asignados: string[];
+  estado: ReminderStatus;
+  horarioInicio: string;
+  horarioFin?: string | null;
+  repetirCadaMinutos?: number | null;
+  regla: ReminderRule;
+  fechaObjetivoActual?: string | null;
+  alertaActiva: boolean;
+  cicloCompletadoPara?: string | null;
+  proximoDisparo?: string | null;
+  ultimoDisparoEn?: string | null;
+  pospuestoHasta?: string | null;
+  ultimoCompletadoEn?: string | null;
+  creadoPor: string;
+  creadoEn: string;
+  actualizadoEn: string;
+}
+
+export interface HolidayItem {
+  id: string;
+  fecha: string;
+  nombre: string;
+  anio: number;
+  creadoEn: string;
 }
 
 export function normalizeColaboradores(raw?: string | string[] | null): string[] {

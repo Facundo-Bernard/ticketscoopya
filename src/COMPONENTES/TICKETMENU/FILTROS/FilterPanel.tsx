@@ -1,4 +1,6 @@
 import React from 'react'
+import { useSelector } from 'react-redux'
+import type { RootState } from '../../../REDUX/store'
 import type { ActiveFilters } from './useTicketFilters'
 import { TICKET_COLUMNS } from '../../../TYPES'
 import { NotificationBell } from '../../NOTIFICACIONES'
@@ -55,7 +57,9 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   onApply,
   onClear,
 }) => {
-  const activeCol = TICKET_COLUMNS.find((c) => String(c.id) === String(filters.columna))
+  const configuredCols = useSelector((state: RootState) => state.columns.items)
+  const columns = configuredCols.length > 0 ? configuredCols : TICKET_COLUMNS
+  const activeCol = columns.find((c) => String(c.id) === String(filters.columna))
   const activePrio = PRIORIDADES.find((p) => p.value === filters.prioridad)
 
   return (
@@ -229,10 +233,10 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
             <div className="filter-group">
               <span className="filter-label">Columna</span>
               <div className="filter-chips-row">
-                {TICKET_COLUMNS.map((col) => (
+                {columns.map((col) => (
                   <Chip
                     key={col.id}
-                    label={col.label}
+                    label={col.visible ? col.label : `${col.label} (Oculta)`}
                     active={filters.columna === col.id}
                     onClick={() => {
                       const next = filters.columna === col.id ? '' : col.id

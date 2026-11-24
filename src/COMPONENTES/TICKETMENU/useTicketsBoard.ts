@@ -17,7 +17,8 @@ import {
   unmarkTicketAsDeleting,
 } from '../../REDUX/ticketsSlice'
 import type { AppDispatch, RootState } from '../../REDUX/store'
-import type { Ticket } from '../../TYPES'
+import { fetchColumns } from '../../REDUX/columnsSlice'
+import { TICKET_COLUMNS, type Ticket } from '../../TYPES'
 import type { TicketImageChanges } from '../../SERVICES/ticketService'
 import { getOperatorIdentity } from '../../UTILS/storageUtils'
 import { useModal } from '../../hooks/useModal'
@@ -44,6 +45,9 @@ export function useTicketsBoard() {
   } = useTicketFilters(showFinished)
 
   const { items: tickets, byColumn, status, error, locks } = useSelector((state: RootState) => state.tickets)
+  const { items: rawColumns, status: columnsStatus } = useSelector((state: RootState) => state.columns)
+  const allColumns = rawColumns.length > 0 ? rawColumns : TICKET_COLUMNS
+  const visibleColumns = allColumns.filter((col) => col.visible)
   const dispatch = useDispatch<AppDispatch>()
   const [isDeleting, setIsDeleting] = useState(false)
   const myEmail = (getOperatorIdentity() || '').toLowerCase()
@@ -165,6 +169,12 @@ export function useTicketsBoard() {
   }
 
   useEffect(() => {
+    if (columnsStatus === 'idle') {
+      dispatch(fetchColumns())
+    }
+  }, [dispatch, columnsStatus])
+
+  useEffect(() => {
     if (status === 'idle') {
       // Tablero activo: consulta cada columna por separado con skip/limit
       dispatch(fetchAllColumns({ filters, incluirResueltos: false, pageSize: TICKETS_PER_COLUMN }))
@@ -283,6 +293,7 @@ export function useTicketsBoard() {
     clearFilters,
     toggleFiltersOpen,
     byColumn,
+    columns: visibleColumns,
     onColumnPageChange: handleColumnPageChange,
     toggleHistory: () => {
         const nextShowFinished = !showFinished
