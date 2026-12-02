@@ -10,6 +10,8 @@ export interface AuthUser {
   activo: boolean;
   acceso_tickets?: boolean;
   acceso_recordatorios?: boolean;
+  asignable_tickets?: boolean;
+  asignable_recordatorios?: boolean;
 }
 
 export interface LoginResponse {

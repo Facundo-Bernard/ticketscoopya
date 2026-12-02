@@ -67,7 +67,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
   onClose,
   onSubmit,
 }) => {
-  const { asignables, isLoading: isCatalogLoading } = useCatalogs();
+  const { asignablesRecordatorios, isLoading: isCatalogLoading } = useCatalogs();
   const backdropMouseDownRef = useRef(false);
 
   const [titulo, setTitulo] = useState(editingReminder?.titulo || '');
@@ -233,7 +233,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
                   <label className="form-label-coopya">Avisar a (vacío = todos)</label>
                   <AsignarMultiSelect
                     selected={asignados}
-                    options={asignables}
+                    options={asignablesRecordatorios}
                     isLoading={isCatalogLoading}
                     disabled={isSaving}
                     onChange={setAsignados}

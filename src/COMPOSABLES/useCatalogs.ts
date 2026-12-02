@@ -5,7 +5,7 @@ import { fetchCatalogs } from '../REDUX/catalogThunks';
 
 export function useCatalogs(autoLoad: boolean = true) {
   const dispatch = useDispatch<AppDispatch>();
-  const { estados, prioridades, asignables, status, error } = useSelector(
+  const { estados, prioridades, asignables, asignablesRecordatorios, status, error } = useSelector(
     (state: RootState) => state.catalogs,
   );
 
@@ -33,6 +33,7 @@ export function useCatalogs(autoLoad: boolean = true) {
     estados,
     prioridades,
     asignables,
+    asignablesRecordatorios,
     isLoading: status === 'loading',
     error,
     reloadCatalogs: loadCatalogs

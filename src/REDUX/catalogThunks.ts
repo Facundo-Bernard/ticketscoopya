@@ -8,6 +8,7 @@ export interface CatalogsPayload {
   estados: OptionItem[]
   prioridades: OptionItem[]
   asignables: OptionItem[]
+  asignablesRecordatorios: OptionItem[]
 }
 
 export const fetchCatalogs = createAsyncThunk<
@@ -18,12 +19,13 @@ export const fetchCatalogs = createAsyncThunk<
   'catalogs/fetchCatalogs',
   async (_, { rejectWithValue }) => {
     try {
-      const [estados, prioridades, asignables] = await Promise.all([
+      const [estados, prioridades, asignables, asignablesRecordatorios] = await Promise.all([
         catalogService.getEstados(),
         catalogService.getPrioridades(),
-        catalogService.getAsignables(),
+        catalogService.getAsignables('tickets'),
+        catalogService.getAsignables('recordatorios'),
       ])
-      return { estados, prioridades, asignables }
+      return { estados, prioridades, asignables, asignablesRecordatorios }
     } catch (error) {
       return rejectWithValue(messageFromError(error))
     }

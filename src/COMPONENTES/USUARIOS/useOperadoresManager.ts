@@ -16,6 +16,8 @@ export interface OperatorFormState {
   activo: boolean;
   accesoTickets: boolean;
   accesoRecordatorios: boolean;
+  asignableTickets: boolean;
+  asignableRecordatorios: boolean;
 }
 
 const EMPTY_FORM: OperatorFormState = {
@@ -27,6 +29,8 @@ const EMPTY_FORM: OperatorFormState = {
   activo: true,
   accesoTickets: true,
   accesoRecordatorios: true,
+  asignableTickets: true,
+  asignableRecordatorios: true,
 };
 
 export function useOperadoresManager() {
@@ -79,6 +83,8 @@ export function useOperadoresManager() {
         : user.registrado_en_ticketera
           ? user.acceso_recordatorios
           : true,
+      asignableTickets: user.registrado_en_ticketera ? user.asignable_tickets : true,
+      asignableRecordatorios: user.registrado_en_ticketera ? user.asignable_recordatorios : true,
     });
   };
 
@@ -106,6 +112,8 @@ export function useOperadoresManager() {
         activo: form.activo,
         acceso_tickets: form.rol === 'admin' ? true : form.accesoTickets,
         acceso_recordatorios: form.rol === 'admin' ? true : form.accesoRecordatorios,
+        asignable_tickets: form.asignableTickets,
+        asignable_recordatorios: form.asignableRecordatorios,
       });
 
       setUsers((prev) =>
@@ -120,6 +128,8 @@ export function useOperadoresManager() {
                 activo: saved.activo,
                 acceso_tickets: saved.acceso_tickets ?? true,
                 acceso_recordatorios: saved.acceso_recordatorios ?? true,
+                asignable_tickets: saved.asignable_tickets ?? true,
+                asignable_recordatorios: saved.asignable_recordatorios ?? true,
                 registrado_en_ticketera: true,
               }
             : u,
@@ -152,6 +162,8 @@ export function useOperadoresManager() {
             : user.registrado_en_ticketera
               ? user.acceso_recordatorios
               : true,
+        asignable_tickets: user.registrado_en_ticketera ? user.asignable_tickets : true,
+        asignable_recordatorios: user.registrado_en_ticketera ? user.asignable_recordatorios : true,
       });
 
       setUsers((prev) =>
@@ -165,6 +177,8 @@ export function useOperadoresManager() {
                 activo: saved.activo,
                 acceso_tickets: saved.acceso_tickets ?? true,
                 acceso_recordatorios: saved.acceso_recordatorios ?? true,
+                asignable_tickets: saved.asignable_tickets ?? true,
+                asignable_recordatorios: saved.asignable_recordatorios ?? true,
                 registrado_en_ticketera: true,
               }
             : u,

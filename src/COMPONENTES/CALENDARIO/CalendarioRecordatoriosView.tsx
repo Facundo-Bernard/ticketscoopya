@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import { useCatalogs } from '../../COMPOSABLES/useCatalogs';
+import { authService } from '../../SERVICES/authService';
 import type { ReminderPayload } from '../../SERVICES/reminderService';
 import type {
   HolidayItem,
@@ -54,6 +56,20 @@ export const CalendarioRecordatoriosView: React.FC<CalendarioRecordatoriosViewPr
 }) => {
   const [activeBrush, setActiveBrush] = useState<CalendarBrush>({ kind: 'none' });
   const [selectedDayIso, setSelectedDayIso] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [assigneeFilter, setAssigneeFilter] = useState('all');
+
+  const { asignablesRecordatorios } = useCatalogs();
+  const currentUser = authService.getUser();
+
+  const currentUserKeys = useMemo(() => {
+    const keys: string[] = [];
+    if (currentUser?.nombre) keys.push(currentUser.nombre.trim().toLowerCase());
+    if (currentUser?.email) keys.push(currentUser.email.trim().toLowerCase());
+    if (currentUser?.coopya_username) keys.push(currentUser.coopya_username.trim().toLowerCase());
+    return keys;
+  }, [currentUser]);
 
   const cells = useMemo(() => buildMonthGrid(year, monthIndex), [year, monthIndex]);
 
@@ -66,8 +82,40 @@ export const CalendarioRecordatoriosView: React.FC<CalendarioRecordatoriosViewPr
 
   const remindersByDate = useMemo(() => {
     const map = new Map<string, ReminderItem[]>();
+    const q = searchQuery.trim().toLowerCase();
+    const targetAssignee = assigneeFilter.trim().toLowerCase();
+
     for (const rem of reminders) {
       if (rem.estado === 'pausado') continue;
+
+      if (categoryFilter === 'uncategorized') {
+        if (rem.categoriaId) continue;
+      } else if (categoryFilter !== 'all') {
+        if (rem.categoriaId !== categoryFilter) continue;
+      }
+
+      if (assigneeFilter === 'team') {
+        if (rem.asignados.length > 0) continue;
+      } else if (assigneeFilter === 'mine') {
+        const matchesMine =
+          rem.asignados.length === 0 ||
+          rem.asignados.some((a) => currentUserKeys.includes(a.trim().toLowerCase()));
+        if (!matchesMine) continue;
+      } else if (assigneeFilter !== 'all') {
+        const matchesSelected = rem.asignados.some(
+          (a) => a.trim().toLowerCase() === targetAssignee,
+        );
+        if (!matchesSelected) continue;
+      }
+
+      if (q) {
+        const catName = rem.categoriaId ? (categoryById.get(rem.categoriaId)?.nombre || '') : '';
+        const haystack = [rem.titulo, rem.descripcion, catName, ...rem.asignados]
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(q)) continue;
+      }
+
       const dates = getReminderDatesInMonth(rem, year, monthIndex, holidaySet);
       for (const iso of dates) {
         const list = map.get(iso);
@@ -79,7 +127,17 @@ export const CalendarioRecordatoriosView: React.FC<CalendarioRecordatoriosViewPr
       }
     }
     return map;
-  }, [reminders, year, monthIndex, holidaySet]);
+  }, [
+    reminders,
+    year,
+    monthIndex,
+    holidaySet,
+    searchQuery,
+    categoryFilter,
+    assigneeFilter,
+    currentUserKeys,
+    categoryById,
+  ]);
 
   const handlePrevMonth = () => {
     if (monthIndex === 0) {
@@ -148,10 +206,24 @@ export const CalendarioRecordatoriosView: React.FC<CalendarioRecordatoriosViewPr
         year={year}
         monthIndex={monthIndex}
         templates={templates}
+        categories={categories}
+        assignableOptions={asignablesRecordatorios}
+        hasCurrentUser={currentUserKeys.length > 0}
+        searchQuery={searchQuery}
+        categoryFilter={categoryFilter}
+        assigneeFilter={assigneeFilter}
         activeBrush={activeBrush}
         onPrevMonth={handlePrevMonth}
         onNextMonth={handleNextMonth}
         onGoToday={handleGoToday}
+        onChangeSearch={setSearchQuery}
+        onChangeCategoryFilter={setCategoryFilter}
+        onChangeAssigneeFilter={setAssigneeFilter}
+        onClearFilters={() => {
+          setSearchQuery('');
+          setCategoryFilter('all');
+          setAssigneeFilter('all');
+        }}
         onChangeBrush={setActiveBrush}
       />
 

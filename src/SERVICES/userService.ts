@@ -19,6 +19,8 @@ export interface CentralDirectoryUser {
   activo: boolean;
   acceso_tickets: boolean;
   acceso_recordatorios: boolean;
+  asignable_tickets: boolean;
+  asignable_recordatorios: boolean;
   registrado_en_ticketera: boolean;
 }
 
@@ -30,6 +32,8 @@ export interface UserPermissionsUpsertInput {
   activo: boolean;
   acceso_tickets: boolean;
   acceso_recordatorios: boolean;
+  asignable_tickets: boolean;
+  asignable_recordatorios: boolean;
 }
 
 export interface UpdateOperatorInput {
@@ -39,6 +43,8 @@ export interface UpdateOperatorInput {
   activo?: boolean;
   acceso_tickets?: boolean;
   acceso_recordatorios?: boolean;
+  asignable_tickets?: boolean;
+  asignable_recordatorios?: boolean;
 }
 
 export const userService = {
@@ -63,6 +69,8 @@ export const userService = {
         activo: input.activo,
         acceso_tickets: isAdmin ? true : input.acceso_tickets,
         acceso_recordatorios: isAdmin ? true : input.acceso_recordatorios,
+        asignable_tickets: input.asignable_tickets,
+        asignable_recordatorios: input.asignable_recordatorios,
       },
     );
     return response.data;
@@ -77,6 +85,12 @@ export const userService = {
     if (input.acceso_tickets !== undefined) payload.acceso_tickets = input.acceso_tickets;
     if (input.acceso_recordatorios !== undefined) {
       payload.acceso_recordatorios = input.acceso_recordatorios;
+    }
+    if (input.asignable_tickets !== undefined) {
+      payload.asignable_tickets = input.asignable_tickets;
+    }
+    if (input.asignable_recordatorios !== undefined) {
+      payload.asignable_recordatorios = input.asignable_recordatorios;
     }
     const response = await api.patch<OperatorUser>(`/auth/users/${userId}`, payload);
     return response.data;

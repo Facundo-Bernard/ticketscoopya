@@ -40,8 +40,9 @@ export const catalogService = {
     return fetchCatalog('/catalogs/prioridades');
   },
 
-  // Obtener catálogo de técnicos asignables
-  async getAsignables(): Promise<OptionItem[]> {
-    return fetchCatalog('/catalogs/asignables');
+  // Obtener catálogo de técnicos/operadores asignables
+  async getAsignables(modulo?: 'tickets' | 'recordatorios'): Promise<OptionItem[]> {
+    const query = modulo ? `?modulo=${modulo}` : '';
+    return fetchCatalog(`/catalogs/asignables${query}`);
   }
 };

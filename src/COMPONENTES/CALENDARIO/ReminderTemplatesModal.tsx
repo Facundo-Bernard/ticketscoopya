@@ -48,7 +48,7 @@ export const ReminderTemplatesModal: React.FC<ReminderTemplatesModalProps> = ({
   onUpdateTemplate,
   onDeleteTemplate,
 }) => {
-  const { asignables, isLoading: isCatalogLoading } = useCatalogs();
+  const { asignablesRecordatorios, isLoading: isCatalogLoading } = useCatalogs();
   const backdropMouseDownRef = useRef(false);
 
   const [editing, setEditing] = useState<ReminderTemplateItem | null>(null);
@@ -332,7 +332,7 @@ export const ReminderTemplatesModal: React.FC<ReminderTemplatesModalProps> = ({
                   <label className="form-label small fw-semibold mb-1">Asignados por defecto</label>
                   <AsignarMultiSelect
                     selected={asignados}
-                    options={asignables}
+                    options={asignablesRecordatorios}
                     isLoading={isCatalogLoading}
                     disabled={isBusy}
                     onChange={setAsignados}

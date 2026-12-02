@@ -236,6 +236,45 @@ export const OperadoresModal: React.FC<OperadoresModalProps> = ({
                         {isSaving ? 'Guardando…' : 'Guardar permisos'}
                       </button>
                     </div>
+
+                    {form.activo && (
+                      <div className="d-flex flex-wrap align-items-center gap-4 border-top pt-2 mt-2">
+                        <span className="small fw-semibold text-secondary">Asignable a:</span>
+                        <div className="form-check mb-0">
+                          <input
+                            id="op-assign-tickets"
+                            type="checkbox"
+                            className="form-check-input"
+                            checked={form.asignableTickets}
+                            onChange={(e) =>
+                              onChangeForm((p) => ({ ...p, asignableTickets: e.target.checked }))
+                            }
+                            disabled={isSaving}
+                          />
+                          <label className="form-check-label small text-dark" htmlFor="op-assign-tickets">
+                            Asignable a Tickets
+                          </label>
+                        </div>
+                        <div className="form-check mb-0">
+                          <input
+                            id="op-assign-reminders"
+                            type="checkbox"
+                            className="form-check-input"
+                            checked={form.asignableRecordatorios}
+                            onChange={(e) =>
+                              onChangeForm((p) => ({
+                                ...p,
+                                asignableRecordatorios: e.target.checked,
+                              }))
+                            }
+                            disabled={isSaving}
+                          />
+                          <label className="form-check-label small text-dark" htmlFor="op-assign-reminders">
+                            Asignable a Recordatorios
+                          </label>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </form>
@@ -321,6 +360,17 @@ export const OperadoresModal: React.FC<OperadoresModalProps> = ({
                                 : !u.acceso_recordatorios
                                   ? 'Solo Tickets'
                                   : 'Tickets + Recordatorios'}
+                            </span>
+                          )}
+                          {u.activo && (
+                            <span className="badge bg-light text-secondary border">
+                              {u.asignable_tickets && u.asignable_recordatorios
+                                ? 'Asignable: Ambos'
+                                : u.asignable_tickets
+                                  ? 'Asignable: Tickets'
+                                  : u.asignable_recordatorios
+                                    ? 'Asignable: Recordatorios'
+                                    : 'No asignable'}
                             </span>
                           )}
                           <span
