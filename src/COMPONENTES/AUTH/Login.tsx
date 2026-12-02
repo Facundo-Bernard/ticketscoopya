@@ -10,7 +10,7 @@ export const Login: React.FC = () => {
   const location = useLocation();
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/';
 
-  const [email, setEmail] = useState('');
+  const [usuario, setUsuario] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -18,18 +18,26 @@ export const Login: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!email.trim() || !password) {
-      toast.error('Por favor completa tu correo y contraseña.');
+    if (!usuario.trim() || !password) {
+      toast.error('Por favor completá tu usuario de CoopYa y contraseña.');
       return;
     }
 
     setIsLoading(true);
     try {
-      const response = await authService.login(email, password);
-      toast.success(`¡Bienvenido/a, ${response.user.nombre || 'Administrador'}!`);
-      navigate(from, { replace: true });
+      const response = await authService.login(usuario, password);
+      toast.success(`¡Bienvenido/a, ${response.user.nombre || response.user.coopya_username || 'Operador'}!`);
+      const canTickets = authService.hasTicketsAccess();
+      const canReminders = authService.hasRemindersAccess();
+      const target =
+        from === '/recordatorios' && canReminders
+          ? '/recordatorios'
+          : from === '/' && canTickets
+            ? '/'
+            : authService.getDefaultRoute();
+      navigate(target, { replace: true });
     } catch (err: unknown) {
-      let errorMsg = 'Credenciales incorrectas o cuenta inactiva.';
+      let errorMsg = 'Credenciales incorrectas o cuenta sin acceso.';
       if (axios.isAxiosError<{ message?: string; detail?: string }>(err)) {
         if (!err.response || err.code === 'ERR_NETWORK') {
           errorMsg = 'No se pudo conectar con el servidor backend. Verificá tu conexión o que el servicio esté activo.';
@@ -48,7 +56,6 @@ export const Login: React.FC = () => {
   return (
     <div className="min-vh-100 d-flex flex-column justify-content-center align-items-center py-5 px-3 bg-light">
       <div className="card shadow-lg border-0 rounded-4 p-4 p-sm-5" style={{ maxWidth: '440px', width: '100%' }}>
-        {/* Brand Header */}
         <div className="text-center mb-4">
           <div
             className="brand-logo-badge mx-auto mb-3"
@@ -60,22 +67,21 @@ export const Login: React.FC = () => {
             <span className="brand-title-coopya">Coopya</span>{' '}
             <span className="brand-title-sistemas">Sistemas</span>
           </h4>
-          <p className="text-muted small mb-0">Panel de Administración de Tickets</p>
+          <p className="text-muted small mb-0">Ingresá con tu usuario de CoopYa Central</p>
         </div>
 
-        {/* Login Form */}
         <form onSubmit={handleSubmit}>
           <div className="mb-3">
-            <label className="form-label fw-semibold text-secondary small mb-1" htmlFor="login-email">
-              Correo Electrónico
+            <label className="form-label fw-semibold text-secondary small mb-1" htmlFor="login-usuario">
+              Usuario de CoopYa
             </label>
             <input
-              id="login-email"
-              type="email"
+              id="login-usuario"
+              type="text"
               className="form-control form-control-lg rounded-3 fs-6"
-              placeholder="admin@sistemas.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Ej: fbernard o nmonti"
+              value={usuario}
+              onChange={(e) => setUsuario(e.target.value)}
               required
               autoFocus
               autoComplete="username"
@@ -104,11 +110,9 @@ export const Login: React.FC = () => {
                 tabIndex={-1}
                 aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
               >
-                {showPassword ? (
-                  <span style={{ fontSize: '12px', fontWeight: 600 }}>Ocultar</span>
-                ) : (
-                  <span style={{ fontSize: '12px', fontWeight: 600 }}>Ver</span>
-                )}
+                <span style={{ fontSize: '12px', fontWeight: 600 }}>
+                  {showPassword ? 'Ocultar' : 'Ver'}
+                </span>
               </button>
             </div>
           </div>
@@ -122,12 +126,12 @@ export const Login: React.FC = () => {
             {isLoading ? (
               <>
                 <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                Iniciando sesión...
+                Validando con CoopYa...
               </>
             ) : (
               <>
                 <LockIcon size={16} />
-                Ingresar al Tablero
+                Ingresar al Panel
               </>
             )}
           </button>
@@ -135,22 +139,23 @@ export const Login: React.FC = () => {
 
         <hr className="my-3 text-secondary opacity-25" />
 
-        {/* Public Access Link */}
         <div className="text-center">
-          <p className="text-muted small mb-2">¿Necesitás reportar un problema o solicitar asistencia?</p>
+          <p className="text-muted small mb-2">
+            ¿Solo necesitás crear o seguir tus propias solicitudes?
+          </p>
           <Link
             to="/crearticket-usuario"
             className="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold text-decoration-none"
             style={{ color: '#d92525', borderColor: '#d92525' }}
           >
-            🎫 Ir al Portal de Creación de Tickets
+            🎫 Ir al Portal de Solicitudes
           </Link>
         </div>
       </div>
 
       <div className="text-center mt-4">
         <small className="text-muted" style={{ fontSize: '12px' }}>
-          Coopya Sistemas • Sesión protegida por JWT (24 horas)
+          Coopya Sistemas • Autenticación integrada con CoopYa Central
         </small>
       </div>
     </div>

@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import Header from '../HEADER/Header';
 import { useTicketForm } from './useTicketForm';
 import { TicketFormCampos, TicketFormImagenes, TicketFormFooter } from '../COMPONENTESFORM';
-import { MisSolicitudesPanel } from '../PORTAL';
+import { CoopyaRequesterLoginModal, MisSolicitudesPanel } from '../PORTAL';
 import { useRequesterTickets } from '../../hooks/useRequesterTickets';
 import { SparklesIcon } from '../COMUN/Icons';
 
@@ -23,6 +23,7 @@ function readAnnouncementSeen(): boolean {
 export function TicketCreatorUser() {
   const [activeTab, setActiveTab] = useState<PortalTab>('crear');
   const [hasSeenAnnouncement, setHasSeenAnnouncement] = useState<boolean>(readAnnouncementSeen);
+  const [isCoopyaLoginOpen, setIsCoopyaLoginOpen] = useState<boolean>(false);
   const requester = useRequesterTickets();
 
   const markAnnouncementSeen = useCallback(() => {
@@ -59,6 +60,7 @@ export function TicketCreatorUser() {
   } = useTicketForm({
     isUser: true,
     lockedEmail: requester.linkedEmail,
+    linkedCoopyaUsername: requester.linkedCoopyaUsername,
     onSuccess: handleTicketCreated,
   });
 
@@ -212,11 +214,13 @@ export function TicketCreatorUser() {
             <MisSolicitudesPanel
               tickets={requester.tickets}
               linkedEmail={requester.linkedEmail}
+              linkedCoopyaUsername={requester.linkedCoopyaUsername}
               isLoading={requester.isLoading}
               error={requester.error}
               onRefresh={requester.refresh}
               onRequestCode={requester.requestCode}
               onVerifyCode={requester.verifyCode}
+              onOpenCoopyaLogin={() => setIsCoopyaLoginOpen(true)}
               onUnlinkHistory={async () => {
                 await requester.unlinkHistory();
                 resetForm();
@@ -306,6 +310,8 @@ export function TicketCreatorUser() {
                     showEstado={false}
                     showEmail={true}
                     hasStoredEmail={hasStoredEmail}
+                    linkedCoopyaUsername={requester.linkedCoopyaUsername}
+                    onOpenCoopyaLogin={() => setIsCoopyaLoginOpen(true)}
                     showPrioridad={false}
                   />
 
@@ -328,6 +334,16 @@ export function TicketCreatorUser() {
           )}
         </div>
       </main>
+
+      <CoopyaRequesterLoginModal
+        isOpen={isCoopyaLoginOpen}
+        onClose={() => setIsCoopyaLoginOpen(false)}
+        onLogin={async (u, p) => {
+          const session = await requester.loginCoopya(u, p);
+          toast.success(`Sesión vinculada con CoopYa (@${session.linkedCoopyaUsername || u}).`);
+          return session;
+        }}
+      />
     </div>
   );
 }

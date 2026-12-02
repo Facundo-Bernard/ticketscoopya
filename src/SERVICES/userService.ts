@@ -6,43 +6,77 @@ export interface OperatorUser extends AuthUser {
   ultimoLogin?: string | null;
 }
 
-export interface CreateOperatorInput {
-  email: string;
+export interface CentralDirectoryUser {
+  coopya_user_id?: number | null;
+  coopya_username: string;
+  mail?: string | null;
+  central_activo: boolean;
+  central_roles: string;
+  ultimo_acceso_central?: string | null;
+  local_id?: string | null;
   nombre: string;
-  password: string;
+  rol: 'operador' | 'admin' | string;
+  activo: boolean;
+  acceso_tickets: boolean;
+  acceso_recordatorios: boolean;
+  registrado_en_ticketera: boolean;
+}
+
+export interface UserPermissionsUpsertInput {
+  coopya_user_id?: number | null;
+  nombre?: string;
+  email?: string | null;
   rol: 'operador' | 'admin';
+  activo: boolean;
+  acceso_tickets: boolean;
+  acceso_recordatorios: boolean;
 }
 
 export interface UpdateOperatorInput {
   nombre?: string;
+  email?: string | null;
   rol?: 'operador' | 'admin';
   activo?: boolean;
-  password?: string;
+  acceso_tickets?: boolean;
+  acceso_recordatorios?: boolean;
 }
 
 export const userService = {
-  async listUsers(): Promise<OperatorUser[]> {
-    const response = await api.get<OperatorUser[]>('/auth/users');
+  async listUsers(): Promise<CentralDirectoryUser[]> {
+    const response = await api.get<CentralDirectoryUser[]>('/auth/users');
     return response.data;
   },
 
-  async createUser(input: CreateOperatorInput): Promise<OperatorUser> {
-    const response = await api.post<OperatorUser>('/auth/users', {
-      email: input.email.trim().toLowerCase(),
-      nombre: input.nombre.trim(),
-      password: input.password,
-      rol: input.rol,
-    });
+  async upsertPermissions(
+    coopyaUsername: string,
+    input: UserPermissionsUpsertInput,
+  ): Promise<OperatorUser> {
+    const cleanUsername = coopyaUsername.trim().toLowerCase();
+    const isAdmin = input.rol === 'admin';
+    const response = await api.put<OperatorUser>(
+      `/auth/users/${encodeURIComponent(cleanUsername)}/permissions`,
+      {
+        coopya_user_id: input.coopya_user_id ?? null,
+        nombre: input.nombre?.trim() || cleanUsername,
+        email: input.email?.trim().toLowerCase() || null,
+        rol: input.rol,
+        activo: input.activo,
+        acceso_tickets: isAdmin ? true : input.acceso_tickets,
+        acceso_recordatorios: isAdmin ? true : input.acceso_recordatorios,
+      },
+    );
     return response.data;
   },
 
   async updateUser(userId: string, input: UpdateOperatorInput): Promise<OperatorUser> {
     const payload: UpdateOperatorInput = {};
     if (input.nombre !== undefined) payload.nombre = input.nombre.trim();
+    if (input.email !== undefined) payload.email = input.email?.trim().toLowerCase() || null;
     if (input.rol !== undefined) payload.rol = input.rol;
     if (input.activo !== undefined) payload.activo = input.activo;
-    if (input.password !== undefined && input.password.trim() !== '') {
-      payload.password = input.password;
+    if (input.acceso_tickets !== undefined) payload.acceso_tickets = input.acceso_tickets;
+    if (input.acceso_recordatorios !== undefined) {
+      payload.acceso_recordatorios = input.acceso_recordatorios;
     }
     const response = await api.patch<OperatorUser>(`/auth/users/${userId}`, payload);
     return response.data;

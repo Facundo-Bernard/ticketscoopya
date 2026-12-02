@@ -30,6 +30,8 @@ export interface TicketFormCamposProps {
   showEmail?: boolean;
   emailReadonly?: boolean;
   hasStoredEmail?: boolean;
+  linkedCoopyaUsername?: string | null;
+  onOpenCoopyaLogin?: () => void;
   showPrioridad?: boolean;
 }
 
@@ -43,6 +45,8 @@ export const TicketFormCampos: React.FC<TicketFormCamposProps> = ({
   showEmail = false,
   emailReadonly = false,
   hasStoredEmail = false,
+  linkedCoopyaUsername = null,
+  onOpenCoopyaLogin,
   showPrioridad = true
 }) => {
   const { estados, prioridades, asignables, isLoading } = useCatalogs();
@@ -107,22 +111,76 @@ export const TicketFormCampos: React.FC<TicketFormCamposProps> = ({
         )}
       </div>
 
-      {/* Fila 2: Email (opcional, para creadores de ticket o readonly) */}
+      {/* Fila 2: Email / Cuenta CoopYa */}
       {showEmail && (
         <div className="mb-3">
-          {hasStoredEmail && emailValue ? (
-            <div className="p-3 bg-light rounded-3 border d-flex align-items-center gap-3">
-              <UserCheckIcon size={24} className="text-primary flex-shrink-0" />
-              <div>
-                <span className="small text-muted d-block">Solicitante</span>
-                <span className="fw-semibold text-dark">{emailValue}</span>
+          {linkedCoopyaUsername ? (
+            <div className="p-3 bg-light rounded-3 border d-flex flex-column gap-2">
+              <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div className="d-flex align-items-center gap-2">
+                  <UserCheckIcon size={20} className="text-primary flex-shrink-0" />
+                  <div>
+                    <span className="small text-muted d-block">Solicitante CoopYa</span>
+                    <span className="fw-semibold text-dark">@{linkedCoopyaUsername}</span>
+                  </div>
+                </div>
+                {emailValue && (
+                  <span className="badge bg-white text-secondary border">{emailValue}</span>
+                )}
               </div>
+              <div>
+                <label className="form-label small text-secondary mb-1">
+                  Email de contacto (opcional)
+                </label>
+                <input
+                  type="email"
+                  className="form-control form-control-sm"
+                  name="email"
+                  value={emailValue}
+                  onChange={onChange}
+                  placeholder="ejemplo@coopya.com (opcional)"
+                  disabled={isSaving || emailReadonly}
+                  readOnly={emailReadonly}
+                />
+              </div>
+            </div>
+          ) : hasStoredEmail && emailValue ? (
+            <div className="p-3 bg-light rounded-3 border d-flex align-items-center justify-content-between flex-wrap gap-3">
+              <div className="d-flex align-items-center gap-3">
+                <UserCheckIcon size={24} className="text-primary flex-shrink-0" />
+                <div>
+                  <span className="small text-muted d-block">Solicitante</span>
+                  <span className="fw-semibold text-dark">{emailValue}</span>
+                </div>
+              </div>
+              {onOpenCoopyaLogin && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-primary fw-medium"
+                  onClick={onOpenCoopyaLogin}
+                  disabled={isSaving}
+                >
+                  ¿Tenés cuenta en CoopYa? Iniciar Sesión
+                </button>
+              )}
             </div>
           ) : (
             <>
-              <label className="form-label-coopya">
-                Email del solicitante (Obligatorio)
-              </label>
+              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+                <label className="form-label-coopya mb-0">
+                  Email del solicitante (Obligatorio)
+                </label>
+                {onOpenCoopyaLogin && (
+                  <button
+                    type="button"
+                    className="btn btn-link btn-sm p-0 text-decoration-none fw-semibold"
+                    onClick={onOpenCoopyaLogin}
+                    disabled={isSaving}
+                  >
+                    ¿Tenés cuenta en el sistema central? Iniciar Sesión
+                  </button>
+                )}
+              </div>
               <input
                 type="email"
                 className="form-control"

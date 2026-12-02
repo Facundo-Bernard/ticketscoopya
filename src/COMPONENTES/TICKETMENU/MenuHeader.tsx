@@ -20,6 +20,7 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({
 }) => {
   const user = authService.getUser();
   const isAdmin = authService.isAdmin();
+  const canAccessReminders = authService.hasRemindersAccess();
   const [isOperatorsOpen, setIsOperatorsOpen] = useState(false);
   const [isColumnsOpen, setIsColumnsOpen] = useState(false);
   const [isAccessCodesOpen, setIsAccessCodesOpen] = useState(false);
@@ -39,7 +40,7 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({
   }, [user]);
 
   const refreshActiveRemindersCount = useCallback(async () => {
-    if (!user) return;
+    if (!user || !canAccessReminders) return;
     try {
       const list = await reminderService.listReminders();
       setActiveRemindersCount(
@@ -48,7 +49,7 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({
     } catch {
       // Ignorar fallos temporales
     }
-  }, [user]);
+  }, [user, canAccessReminders]);
 
   useEffect(() => {
     if (!user) return;
@@ -117,25 +118,27 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({
 
           {user && (
             <>
-              <Link
-                to="/recordatorios"
-                className="btn btn-sm btn-outline-secondary px-3 fw-medium d-inline-flex align-items-center gap-1"
-                title="Apartado de recordatorios programados y feriados"
-              >
-                <span>Recordatorios</span>
-                {activeRemindersCount > 0 && (
-                  <span
-                    className="badge rounded-pill"
-                    style={{
-                      fontSize: '10px',
-                      backgroundColor: 'var(--coopya-red)',
-                      color: '#ffffff',
-                    }}
-                  >
-                    {activeRemindersCount}
-                  </span>
-                )}
-              </Link>
+              {canAccessReminders && (
+                <Link
+                  to="/recordatorios"
+                  className="btn btn-sm btn-outline-secondary px-3 fw-medium d-inline-flex align-items-center gap-1"
+                  title="Apartado de recordatorios programados y feriados"
+                >
+                  <span>Recordatorios</span>
+                  {activeRemindersCount > 0 && (
+                    <span
+                      className="badge rounded-pill"
+                      style={{
+                        fontSize: '10px',
+                        backgroundColor: 'var(--coopya-red)',
+                        color: '#ffffff',
+                      }}
+                    >
+                      {activeRemindersCount}
+                    </span>
+                  )}
+                </Link>
+              )}
 
               <button
                 type="button"
@@ -184,9 +187,9 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({
               <span
                 className="badge bg-light text-dark border px-2 py-1 text-truncate d-none d-md-inline"
                 style={{ maxWidth: '160px', fontSize: '11.5px' }}
-                title={user.email}
+                title={user.email || (user.coopya_username ? `@${user.coopya_username}` : '')}
               >
-                👤 {user.nombre || user.email}
+                👤 {user.nombre || user.coopya_username || user.email}
               </span>
               <button
                 type="button"
@@ -234,8 +237,9 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({
           <OperadoresModal
             isOpen={isOperatorsOpen}
             users={operators.users}
-            currentUserEmail={operators.currentUserEmail}
+            currentUsername={operators.currentUsername}
             isLoading={operators.isLoading}
+            loadError={operators.loadError}
             isSaving={operators.isSaving}
             editingUser={operators.editingUser}
             confirmDeleteId={operators.confirmDeleteId}

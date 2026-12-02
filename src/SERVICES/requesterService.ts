@@ -18,6 +18,7 @@ interface BackendRequesterTicket {
 
 interface BackendRequesterSession {
   linked_email: string | null;
+  linked_coopya_username?: string | null;
   local_tickets_count: number;
   items: BackendRequesterTicket[];
 }
@@ -50,6 +51,7 @@ export function mapBackendToRequesterTicket(raw: BackendRequesterTicket): Reques
 function mapSessionResponse(raw: BackendRequesterSession): RequesterTicketsSession {
   return {
     linkedEmail: raw.linked_email,
+    linkedCoopyaUsername: raw.linked_coopya_username ?? null,
     localTicketsCount: raw.local_tickets_count || 0,
     items: (raw.items || []).map(mapBackendToRequesterTicket),
   };
@@ -87,6 +89,14 @@ export const requesterService = {
     const response = await api.post<BackendRequesterSession>('/requester/verify-code', {
       correo: correo.trim().toLowerCase(),
       codigo: codigo.trim(),
+    });
+    return mapSessionResponse(response.data);
+  },
+
+  async loginCoopya(usuario: string, password: string): Promise<RequesterTicketsSession> {
+    const response = await api.post<BackendRequesterSession>('/requester/login-coopya', {
+      usuario: usuario.trim().toLowerCase(),
+      password,
     });
     return mapSessionResponse(response.data);
   },

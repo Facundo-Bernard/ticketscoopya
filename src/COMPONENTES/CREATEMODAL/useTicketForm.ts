@@ -27,6 +27,7 @@ export interface UseTicketFormOptions {
   isUser?: boolean;
   isOpen?: boolean;
   lockedEmail?: string | null;
+  linkedCoopyaUsername?: string | null;
   onSuccess?: (ticket: Ticket) => void;
 }
 
@@ -66,6 +67,7 @@ export function useTicketForm(
   const isUser = typeof options === 'object' && options !== null ? !!options.isUser : false;
   const isOpen = typeof options === 'object' && options !== null ? options.isOpen : true;
   const lockedEmail = typeof options === 'object' && options !== null ? (options.lockedEmail?.trim() || null) : null;
+  const linkedCoopyaUsername = typeof options === 'object' && options !== null ? (options.linkedCoopyaUsername?.trim() || null) : null;
   const initialCol = typeof options === 'number' ? options : (options?.initialColumna || 1);
   const onSuccess = typeof options === 'object' && options !== null ? options.onSuccess : onSuccessCallback;
   const dispatch = useDispatch<AppDispatch>();
@@ -219,13 +221,13 @@ export function useTicketForm(
     setErrorMessage(null);
     setSuccessMessage(null);
 
-    const effectiveEmail = lockedEmail || ticketData.email;
+    const effectiveEmail = (lockedEmail || ticketData.email || '').trim();
 
     try {
       const ticketInput: CreateTicketInput = {
         titulo: ticketData.titulo,
         descripcion: ticketData.descripcion,
-        correo: effectiveEmail,
+        correo: effectiveEmail || (linkedCoopyaUsername ? undefined : ''),
         prioridad: isUser ? 'media' : ticketData.prioridad,
         asignar: isUser ? undefined : (ticketData.asignar || undefined),
         files: ticketData.imagenes,

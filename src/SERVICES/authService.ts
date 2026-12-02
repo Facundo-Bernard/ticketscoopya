@@ -2,10 +2,14 @@ import { api } from './api';
 
 export interface AuthUser {
   id: string;
-  email: string;
+  coopya_user_id?: number | null;
+  coopya_username?: string | null;
+  email?: string | null;
   nombre: string;
   rol: string;
   activo: boolean;
+  acceso_tickets?: boolean;
+  acceso_recordatorios?: boolean;
 }
 
 export interface LoginResponse {
@@ -18,9 +22,9 @@ const TOKEN_KEY = 'coopya_auth_token';
 const USER_KEY = 'coopya_auth_user';
 
 export const authService = {
-  async login(email: string, password: string): Promise<LoginResponse> {
+  async login(usuario: string, password: string): Promise<LoginResponse> {
     const response = await api.post<LoginResponse>('/auth/login', {
-      email: email.trim().toLowerCase(),
+      usuario: usuario.trim().toLowerCase(),
       password,
     });
 
@@ -68,6 +72,25 @@ export const authService = {
   isAdmin(): boolean {
     const user = this.getUser();
     return user?.rol === 'admin';
+  },
+
+  hasTicketsAccess(): boolean {
+    const user = this.getUser();
+    if (!user) return false;
+    return user.rol === 'admin' || user.acceso_tickets !== false;
+  },
+
+  hasRemindersAccess(): boolean {
+    const user = this.getUser();
+    if (!user) return false;
+    return user.rol === 'admin' || user.acceso_recordatorios !== false;
+  },
+
+  getDefaultRoute(): string {
+    if (!this.hasTicketsAccess() && this.hasRemindersAccess()) {
+      return '/recordatorios';
+    }
+    return '/';
   },
 };
 

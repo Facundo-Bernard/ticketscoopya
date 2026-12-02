@@ -18,17 +18,17 @@ function RUTASNAV() {
       <Route
         path="/"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requiredModule="tickets">
             <TicketMenu />
           </ProtectedRoute>
         }
       />
 
-      {/* Apartado de recordatorios dinámicos y feriados */}
+      {/* Apartado de recordatorios dinámicos, calendario y feriados */}
       <Route
         path="/recordatorios"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requiredModule="recordatorios">
             <RecordatoriosPanel />
           </ProtectedRoute>
         }

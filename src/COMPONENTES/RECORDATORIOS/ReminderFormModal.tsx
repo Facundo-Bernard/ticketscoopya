@@ -4,6 +4,7 @@ import AsignarMultiSelect from '../COMPONENTESFORM/AsignarMultiSelect';
 import type { ReminderPayload } from '../../SERVICES/reminderService';
 import type {
   BusinessDayAdjustment,
+  ReminderCategoryItem,
   ReminderItem,
   ReminderType,
 } from '../../TYPES';
@@ -44,6 +45,7 @@ const PRE_NOTICE_OPTIONS = [
 export interface ReminderFormModalProps {
   isOpen: boolean;
   editingReminder: ReminderItem | null;
+  categories: ReminderCategoryItem[];
   isSaving: boolean;
   onClose: () => void;
   onSubmit: (payload: ReminderPayload) => Promise<void>;
@@ -60,6 +62,7 @@ function getTodayIso(): string {
 export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
   isOpen,
   editingReminder,
+  categories,
   isSaving,
   onClose,
   onSubmit,
@@ -69,6 +72,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
 
   const [titulo, setTitulo] = useState(editingReminder?.titulo || '');
   const [descripcion, setDescripcion] = useState(editingReminder?.descripcion || '');
+  const [categoriaId, setCategoriaId] = useState<string>(editingReminder?.categoriaId || '');
   const [asignados, setAsignados] = useState<string[]>(editingReminder?.asignados || []);
   const [horarioInicio, setHorarioInicio] = useState(editingReminder?.horarioInicio || '09:00');
   const [horarioFin, setHorarioFin] = useState(editingReminder?.horarioFin ?? '18:00');
@@ -139,6 +143,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
     await onSubmit({
       titulo,
       descripcion,
+      categoriaId: categoriaId || null,
       asignados,
       horarioInicio,
       horarioFin: horarioFin.trim() || null,
@@ -191,7 +196,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
           <div className="modal-body p-4">
             <form onSubmit={handleFormSubmit} className="d-flex flex-column gap-3">
               <div className="row g-3">
-                <div className="col-md-7">
+                <div className="col-md-5">
                   <label className="form-label-coopya">Título</label>
                   <input
                     type="text"
@@ -205,7 +210,26 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
                     required
                   />
                 </div>
-                <div className="col-md-5">
+                <div className="col-md-3">
+                  <label className="form-label-coopya">Categoría</label>
+                  <select
+                    className="form-select"
+                    value={categoriaId}
+                    onChange={(e) => setCategoriaId(e.target.value)}
+                    disabled={isSaving}
+                  >
+                    <option value="">Sin categoría</option>
+                    {categories
+                      .filter((c) => c.visible || c.id === categoriaId)
+                      .map((cat) => (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.nombre}
+                          {!cat.visible ? ' (Oculta)' : ''}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <div className="col-md-4">
                   <label className="form-label-coopya">Avisar a (vacío = todos)</label>
                   <AsignarMultiSelect
                     selected={asignados}

@@ -5,40 +5,52 @@ import type { AppDispatch } from '../../REDUX/store';
 import { fetchCatalogs } from '../../REDUX/catalogThunks';
 import { messageFromError } from '../../REDUX/errorUtils';
 import { authService } from '../../SERVICES/authService';
-import { userService, type OperatorUser } from '../../SERVICES/userService';
+import { userService, type CentralDirectoryUser } from '../../SERVICES/userService';
 
 export interface OperatorFormState {
-  email: string;
+  coopyaUserId: number | null;
+  coopyaUsername: string;
   nombre: string;
-  password: string;
+  email: string;
   rol: 'operador' | 'admin';
+  activo: boolean;
+  accesoTickets: boolean;
+  accesoRecordatorios: boolean;
 }
 
 const EMPTY_FORM: OperatorFormState = {
-  email: '',
+  coopyaUserId: null,
+  coopyaUsername: '',
   nombre: '',
-  password: '',
+  email: '',
   rol: 'operador',
+  activo: true,
+  accesoTickets: true,
+  accesoRecordatorios: true,
 };
 
 export function useOperadoresManager() {
   const dispatch = useDispatch<AppDispatch>();
   const currentUser = authService.getUser();
 
-  const [users, setUsers] = useState<OperatorUser[]>([]);
+  const [users, setUsers] = useState<CentralDirectoryUser[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [editingUser, setEditingUser] = useState<OperatorUser | null>(null);
+  const [editingUser, setEditingUser] = useState<CentralDirectoryUser | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [form, setForm] = useState<OperatorFormState>(EMPTY_FORM);
 
   const loadUsers = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const list = await userService.listUsers();
       setUsers(list);
     } catch (error: unknown) {
-      toast.error(messageFromError(error));
+      const msg = messageFromError(error);
+      setLoadError(msg);
+      toast.error(msg);
     } finally {
       setIsLoading(false);
     }
@@ -50,45 +62,70 @@ export function useOperadoresManager() {
     setForm(EMPTY_FORM);
   };
 
-  const startEdit = (user: OperatorUser) => {
+  const startEdit = (user: CentralDirectoryUser) => {
     setEditingUser(user);
     setConfirmDeleteId(null);
+    const isAdmin = user.rol === 'admin';
     setForm({
-      email: user.email,
-      nombre: user.nombre,
-      password: '',
-      rol: user.rol === 'admin' ? 'admin' : 'operador',
+      coopyaUserId: user.coopya_user_id ?? null,
+      coopyaUsername: user.coopya_username,
+      nombre: user.nombre || user.coopya_username,
+      email: user.mail || '',
+      rol: isAdmin ? 'admin' : 'operador',
+      activo: user.registrado_en_ticketera ? user.activo : true,
+      accesoTickets: isAdmin ? true : user.registrado_en_ticketera ? user.acceso_tickets : true,
+      accesoRecordatorios: isAdmin
+        ? true
+        : user.registrado_en_ticketera
+          ? user.acceso_recordatorios
+          : true,
     });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.nombre.trim()) {
-      toast.error('Ingresá el nombre del operador.');
+    if (!editingUser) return;
+
+    if (
+      form.activo &&
+      form.rol === 'operador' &&
+      !form.accesoTickets &&
+      !form.accesoRecordatorios
+    ) {
+      toast.error('El operador habilitado debe tener acceso al menos a Tickets o a Recordatorios.');
       return;
     }
 
     setIsSaving(true);
     try {
-      if (editingUser) {
-        const updated = await userService.updateUser(editingUser.id, {
-          nombre: form.nombre,
-          rol: form.rol,
-          password: form.password || undefined,
-        });
-        setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
-        toast.success(`Operador "${updated.nombre}" actualizado.`);
-      } else {
-        if (!form.email.trim() || form.password.length < 3) {
-          toast.error('Completá correo y contraseña (mínimo 3 caracteres).');
-          setIsSaving(false);
-          return;
-        }
-        const created = await userService.createUser(form);
-        setUsers((prev) => [created, ...prev]);
-        toast.success(`Operador "${created.nombre}" creado.`);
-      }
+      const saved = await userService.upsertPermissions(editingUser.coopya_username, {
+        coopya_user_id: form.coopyaUserId,
+        nombre: form.nombre.trim() || editingUser.coopya_username,
+        email: form.email.trim() || null,
+        rol: form.rol,
+        activo: form.activo,
+        acceso_tickets: form.rol === 'admin' ? true : form.accesoTickets,
+        acceso_recordatorios: form.rol === 'admin' ? true : form.accesoRecordatorios,
+      });
 
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.coopya_username === editingUser.coopya_username
+            ? {
+                ...u,
+                local_id: saved.id,
+                nombre: saved.nombre,
+                mail: saved.email || u.mail || null,
+                rol: saved.rol,
+                activo: saved.activo,
+                acceso_tickets: saved.acceso_tickets ?? true,
+                acceso_recordatorios: saved.acceso_recordatorios ?? true,
+                registrado_en_ticketera: true,
+              }
+            : u,
+        ),
+      );
+      toast.success(`Permisos de "@${editingUser.coopya_username}" guardados.`);
       resetForm();
       dispatch(fetchCatalogs({ force: true }));
     } catch (error: unknown) {
@@ -98,15 +135,45 @@ export function useOperadoresManager() {
     }
   };
 
-  const handleToggleActive = async (user: OperatorUser) => {
+  const handleToggleActive = async (user: CentralDirectoryUser) => {
     setIsSaving(true);
     try {
-      const updated = await userService.updateUser(user.id, { activo: !user.activo });
-      setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+      const nextActivo = !user.activo;
+      const saved = await userService.upsertPermissions(user.coopya_username, {
+        coopya_user_id: user.coopya_user_id ?? null,
+        nombre: user.nombre || user.coopya_username,
+        email: user.mail || null,
+        rol: user.rol === 'admin' ? 'admin' : 'operador',
+        activo: nextActivo,
+        acceso_tickets: user.rol === 'admin' ? true : user.registrado_en_ticketera ? user.acceso_tickets : true,
+        acceso_recordatorios:
+          user.rol === 'admin'
+            ? true
+            : user.registrado_en_ticketera
+              ? user.acceso_recordatorios
+              : true,
+      });
+
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.coopya_username === user.coopya_username
+            ? {
+                ...u,
+                local_id: saved.id,
+                nombre: saved.nombre,
+                rol: saved.rol,
+                activo: saved.activo,
+                acceso_tickets: saved.acceso_tickets ?? true,
+                acceso_recordatorios: saved.acceso_recordatorios ?? true,
+                registrado_en_ticketera: true,
+              }
+            : u,
+        ),
+      );
       toast.success(
-        updated.activo
-          ? `Cuenta "${updated.nombre}" activada.`
-          : `Cuenta "${updated.nombre}" desactivada.`,
+        saved.activo
+          ? `Usuario "@${user.coopya_username}" habilitado en Ticketera.`
+          : `Acceso de "@${user.coopya_username}" bloqueado en Ticketera.`,
       );
       dispatch(fetchCatalogs({ force: true }));
     } catch (error: unknown) {
@@ -116,16 +183,31 @@ export function useOperadoresManager() {
     }
   };
 
-  const handleDelete = async (user: OperatorUser) => {
+  const handleDelete = async (user: CentralDirectoryUser) => {
+    if (!user.local_id) return;
     setIsSaving(true);
     try {
-      await userService.deleteUser(user.id);
-      setUsers((prev) => prev.filter((u) => u.id !== user.id));
+      await userService.deleteUser(user.local_id);
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.coopya_username === user.coopya_username
+            ? {
+                ...u,
+                local_id: null,
+                rol: 'operador',
+                activo: false,
+                acceso_tickets: false,
+                acceso_recordatorios: false,
+                registrado_en_ticketera: false,
+              }
+            : u,
+        ),
+      );
       setConfirmDeleteId(null);
-      if (editingUser?.id === user.id) {
+      if (editingUser?.coopya_username === user.coopya_username) {
         resetForm();
       }
-      toast.success(`Operador "${user.nombre}" eliminado.`);
+      toast.success(`Permisos locales de "@${user.coopya_username}" revocados.`);
       dispatch(fetchCatalogs({ force: true }));
     } catch (error: unknown) {
       toast.error(messageFromError(error));
@@ -136,8 +218,9 @@ export function useOperadoresManager() {
 
   return {
     users,
-    currentUserEmail: currentUser?.email?.toLowerCase() || '',
+    currentUsername: (currentUser?.coopya_username || currentUser?.email || '').toLowerCase(),
     isLoading,
+    loadError,
     isSaving,
     editingUser,
     confirmDeleteId,

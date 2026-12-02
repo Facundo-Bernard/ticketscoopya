@@ -2,6 +2,7 @@ import { api } from './api';
 import type {
   BusinessDayAdjustment,
   HolidayItem,
+  ReminderCategoryItem,
   ReminderItem,
   ReminderRule,
   ReminderStatus,
@@ -14,6 +15,22 @@ interface BackendHoliday {
   nombre: string;
   anio: number;
   creado_en: string;
+}
+
+interface BackendReminderCategory {
+  id: string;
+  nombre: string;
+  color: string;
+  orden: number;
+  visible: boolean;
+  creado_en: string;
+  reminder_count?: number;
+}
+
+export interface ReminderCategoryPayload {
+  nombre: string;
+  color: string;
+  visible?: boolean;
 }
 
 interface BackendReminderRule {
@@ -31,6 +48,7 @@ export interface BackendReminder {
   id: string;
   titulo: string;
   descripcion: string;
+  categoria_id?: string | null;
   asignados: string[];
   estado: ReminderStatus;
   horario_inicio: string;
@@ -52,12 +70,25 @@ export interface BackendReminder {
 export interface ReminderPayload {
   titulo: string;
   descripcion: string;
+  categoriaId?: string | null;
   asignados: string[];
   horarioInicio: string;
   horarioFin: string | null;
   repetirCadaMinutos: number | null;
   regla: ReminderRule;
   estado?: ReminderStatus;
+}
+
+function mapCategory(raw: BackendReminderCategory): ReminderCategoryItem {
+  return {
+    id: String(raw.id),
+    nombre: raw.nombre,
+    color: raw.color,
+    orden: raw.orden,
+    visible: Boolean(raw.visible),
+    creadoEn: raw.creado_en,
+    reminderCount: typeof raw.reminder_count === 'number' ? raw.reminder_count : 0,
+  };
 }
 
 function mapHoliday(raw: BackendHoliday): HolidayItem {
@@ -75,6 +106,7 @@ export function mapBackendReminder(raw: BackendReminder): ReminderItem {
     id: String(raw.id),
     titulo: raw.titulo,
     descripcion: raw.descripcion || '',
+    categoriaId: raw.categoria_id ?? null,
     asignados: raw.asignados || [],
     estado: raw.estado,
     horarioInicio: raw.horario_inicio,
@@ -126,6 +158,7 @@ export const reminderService = {
     const response = await api.post<BackendReminder>('/reminders/', {
       titulo: input.titulo.trim(),
       descripcion: input.descripcion.trim(),
+      categoria_id: input.categoriaId || null,
       asignados: input.asignados,
       horario_inicio: input.horarioInicio,
       horario_fin: input.horarioFin || null,
@@ -139,6 +172,7 @@ export const reminderService = {
     const body: Record<string, unknown> = {};
     if (input.titulo !== undefined) body.titulo = input.titulo.trim();
     if (input.descripcion !== undefined) body.descripcion = input.descripcion.trim();
+    if (input.categoriaId !== undefined) body.categoria_id = input.categoriaId || null;
     if (input.asignados !== undefined) body.asignados = input.asignados;
     if (input.estado !== undefined) body.estado = input.estado;
     if (input.horarioInicio !== undefined) body.horario_inicio = input.horarioInicio;
@@ -179,6 +213,43 @@ export const reminderService = {
 
   async deleteHoliday(id: string): Promise<void> {
     await api.delete(`/holidays/${id}`);
+  },
+
+  async listCategories(): Promise<ReminderCategoryItem[]> {
+    const response = await api.get<BackendReminderCategory[]>('/reminder-categories/');
+    return response.data.map(mapCategory);
+  },
+
+  async createCategory(input: ReminderCategoryPayload): Promise<ReminderCategoryItem> {
+    const response = await api.post<BackendReminderCategory>('/reminder-categories/', {
+      nombre: input.nombre.trim(),
+      color: input.color,
+      visible: input.visible ?? true,
+    });
+    return mapCategory(response.data);
+  },
+
+  async updateCategory(
+    id: string,
+    input: Partial<ReminderCategoryPayload>,
+  ): Promise<ReminderCategoryItem> {
+    const body: Record<string, unknown> = {};
+    if (input.nombre !== undefined) body.nombre = input.nombre.trim();
+    if (input.color !== undefined) body.color = input.color;
+    if (input.visible !== undefined) body.visible = input.visible;
+    const response = await api.patch<BackendReminderCategory>(`/reminder-categories/${id}`, body);
+    return mapCategory(response.data);
+  },
+
+  async reorderCategories(orderedIds: string[]): Promise<ReminderCategoryItem[]> {
+    const response = await api.patch<BackendReminderCategory[]>('/reminder-categories/reorder', {
+      category_ids: orderedIds,
+    });
+    return response.data.map(mapCategory);
+  },
+
+  async deleteCategory(id: string): Promise<void> {
+    await api.delete(`/reminder-categories/${id}`);
   },
 };
 

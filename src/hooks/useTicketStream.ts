@@ -229,6 +229,14 @@ export function useTicketStream(options?: UseTicketStreamOptions): void {
       window.dispatchEvent(new CustomEvent('tickets:reminders_updated'));
     };
 
+    const handleCategoriasRecordatoriosActualizadas = () => {
+      window.dispatchEvent(new CustomEvent('tickets:reminder_categories_updated'));
+    };
+
+    const handlePlantillasRecordatoriosActualizadas = () => {
+      window.dispatchEvent(new CustomEvent('tickets:reminder_templates_updated'));
+    };
+
     const closeStream = () => {
       if (!eventSource) return;
       eventSource.removeEventListener('nuevo_ticket', handleNuevoTicket as EventListener);
@@ -243,6 +251,14 @@ export function useTicketStream(options?: UseTicketStreamOptions): void {
       eventSource.removeEventListener('columnas_actualizadas', handleColumnasActualizadas as EventListener);
       eventSource.removeEventListener('recordatorio_disparado', handleRecordatorioDisparado as EventListener);
       eventSource.removeEventListener('recordatorios_actualizados', handleRecordatoriosActualizados as EventListener);
+      eventSource.removeEventListener(
+        'categorias_recordatorios_actualizadas',
+        handleCategoriasRecordatoriosActualizadas as EventListener,
+      );
+      eventSource.removeEventListener(
+        'plantillas_recordatorios_actualizadas',
+        handlePlantillasRecordatoriosActualizadas as EventListener,
+      );
       eventSource.close();
       eventSource = null;
     };
@@ -265,6 +281,14 @@ export function useTicketStream(options?: UseTicketStreamOptions): void {
       es.addEventListener('columnas_actualizadas', handleColumnasActualizadas as EventListener);
       es.addEventListener('recordatorio_disparado', handleRecordatorioDisparado as EventListener);
       es.addEventListener('recordatorios_actualizados', handleRecordatoriosActualizados as EventListener);
+      es.addEventListener(
+        'categorias_recordatorios_actualizadas',
+        handleCategoriasRecordatoriosActualizadas as EventListener,
+      );
+      es.addEventListener(
+        'plantillas_recordatorios_actualizadas',
+        handlePlantillasRecordatoriosActualizadas as EventListener,
+      );
 
       es.onopen = () => {
         if (hasConnectedOnce) {

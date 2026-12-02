@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ReminderItem } from '../../TYPES';
+import type { ReminderCategoryItem, ReminderItem } from '../../TYPES';
 
 const WEEKDAY_NAMES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const MONTH_NAMES = [
@@ -55,6 +55,7 @@ function formatRuleSummary(item: ReminderItem): string {
 
 export interface ReminderCardProps {
   reminder: ReminderItem;
+  category?: ReminderCategoryItem | null;
   isBusy: boolean;
   onComplete: (id: string) => void;
   onSnooze: (id: string, minutes: number) => void;
@@ -65,6 +66,7 @@ export interface ReminderCardProps {
 
 export const ReminderCard: React.FC<ReminderCardProps> = ({
   reminder,
+  category,
   isBusy,
   onComplete,
   onSnooze,
@@ -101,6 +103,24 @@ export const ReminderCard: React.FC<ReminderCardProps> = ({
             {reminder.estado === 'pausado' && (
               <span className="badge bg-secondary-subtle text-secondary border rounded-pill" style={{ fontSize: '11px' }}>
                 Pausado
+              </span>
+            )}
+            {category && (
+              <span
+                className="badge rounded-pill border d-inline-flex align-items-center gap-1 bg-light text-dark"
+                style={{ fontSize: '11px', borderColor: category.color }}
+              >
+                <span
+                  style={{
+                    width: '7px',
+                    height: '7px',
+                    borderRadius: '50%',
+                    backgroundColor: category.color,
+                    display: 'inline-block',
+                  }}
+                />
+                {category.nombre}
+                {!category.visible && ' (Oculta)'}
               </span>
             )}
             {reminder.estado === 'completado' && (

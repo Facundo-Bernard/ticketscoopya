@@ -25,6 +25,7 @@ function extractErrorMessage(err: unknown, fallback: string): string {
 export function useRequesterTickets() {
   const [tickets, setTickets] = useState<RequesterTicket[]>([]);
   const [linkedEmail, setLinkedEmail] = useState<string | null>(null);
+  const [linkedCoopyaUsername, setLinkedCoopyaUsername] = useState<string | null>(null);
   const [localTicketsCount, setLocalTicketsCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +38,7 @@ export function useRequesterTickets() {
       const data = await requesterService.getMyTickets();
       setTickets(data.items);
       setLinkedEmail(data.linkedEmail);
+      setLinkedCoopyaUsername(data.linkedCoopyaUsername ?? null);
       if (data.linkedEmail) {
         setClientEmail(data.linkedEmail);
       }
@@ -184,6 +186,20 @@ export function useRequesterTickets() {
     const data = await requesterService.verifyAccessCode(correo, codigo);
     setTickets(data.items);
     setLinkedEmail(data.linkedEmail);
+    setLinkedCoopyaUsername(data.linkedCoopyaUsername ?? null);
+    if (data.linkedEmail) {
+      setClientEmail(data.linkedEmail);
+    }
+    setLocalTicketsCount(data.localTicketsCount);
+    reconnectStream();
+    return data;
+  }, [reconnectStream]);
+
+  const loginCoopya = useCallback(async (usuario: string, password: string) => {
+    const data = await requesterService.loginCoopya(usuario, password);
+    setTickets(data.items);
+    setLinkedEmail(data.linkedEmail);
+    setLinkedCoopyaUsername(data.linkedCoopyaUsername ?? null);
     if (data.linkedEmail) {
       setClientEmail(data.linkedEmail);
     }
@@ -196,6 +212,7 @@ export function useRequesterTickets() {
     await requesterService.unlinkHistory();
     clearClientEmail();
     setLinkedEmail(null);
+    setLinkedCoopyaUsername(null);
     await refresh();
     reconnectStream();
   }, [refresh, reconnectStream]);
@@ -203,6 +220,7 @@ export function useRequesterTickets() {
   return {
     tickets,
     linkedEmail,
+    linkedCoopyaUsername,
     localTicketsCount,
     isLoading,
     error,
@@ -210,6 +228,7 @@ export function useRequesterTickets() {
     reconnectStream,
     requestCode,
     verifyCode,
+    loginCoopya,
     unlinkHistory,
   };
 }

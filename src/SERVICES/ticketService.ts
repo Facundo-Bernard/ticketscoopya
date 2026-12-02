@@ -6,7 +6,8 @@ export interface BackendTicketResponse {
   identificador: string;
   titulo: string;
   descripcion: string;
-  correo: string;
+  correo?: string | null;
+  coopya_username?: string | null;
   prioridad: string;
   estado: string;
   asignar?: string[] | string | null;
@@ -69,6 +70,9 @@ export const mapBackendToFrontendTicket = (raw: BackendTicketResponse): Ticket =
       : undefined;
   const colaboradores = normalizeColaboradores(raw.asignar);
 
+  const creatorLabel =
+    raw.correo || (raw.coopya_username ? `@${raw.coopya_username}` : '');
+
   return {
     id: raw.id,
     identificador: raw.identificador,
@@ -78,8 +82,9 @@ export const mapBackendToFrontendTicket = (raw: BackendTicketResponse): Ticket =
     prioridad: raw.prioridad || 'media',
     colaborador: colaboradores.join(', '),
     colaboradores,
-    creadoPor: raw.correo || '',
+    creadoPor: creatorLabel,
     correo: raw.correo || '',
+    coopyaUsername: raw.coopya_username ?? null,
     imagenes: (raw.imagenes || []).map(getFileUrl),
     fechaCreacion: raw.fecha_creacion,
     fechaModificacion: raw.fecha_edicion || raw.fecha_creacion,
@@ -127,7 +132,9 @@ export const ticketService = {
     const formData = new FormData();
     formData.append('titulo', input.titulo);
     formData.append('descripcion', input.descripcion);
-    formData.append('correo', input.correo);
+    if (input.correo && input.correo.trim()) {
+      formData.append('correo', input.correo.trim());
+    }
 
     if (input.prioridad) {
       formData.append('prioridad', input.prioridad.toLowerCase());

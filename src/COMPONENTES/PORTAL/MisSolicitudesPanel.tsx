@@ -11,11 +11,13 @@ import type { RequesterTicket } from '../../TYPES';
 export interface MisSolicitudesPanelProps {
   tickets: RequesterTicket[];
   linkedEmail: string | null;
+  linkedCoopyaUsername?: string | null;
   isLoading: boolean;
   error: string | null;
   onRefresh: () => Promise<void>;
   onRequestCode: (correo: string) => Promise<{ message: string; expira_en: string }>;
   onVerifyCode: (correo: string, codigo: string) => Promise<unknown>;
+  onOpenCoopyaLogin: () => void;
   onUnlinkHistory: () => Promise<void>;
 }
 
@@ -35,11 +37,13 @@ function getApiError(err: unknown, fallback: string): string {
 export const MisSolicitudesPanel: React.FC<MisSolicitudesPanelProps> = ({
   tickets,
   linkedEmail,
+  linkedCoopyaUsername = null,
   isLoading,
   error,
   onRefresh,
   onRequestCode,
   onVerifyCode,
+  onOpenCoopyaLogin,
   onUnlinkHistory,
 }) => {
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
@@ -128,11 +132,20 @@ export const MisSolicitudesPanel: React.FC<MisSolicitudesPanelProps> = ({
         </div>
 
         <div className="p-4">
-          {/* Bloque de recuperación / vinculación de historial por código temporal */}
-          {linkedEmail ? (
+          {/* Bloque de recuperación / vinculación de historial por CoopYa o código temporal */}
+          {linkedEmail || linkedCoopyaUsername ? (
             <div className="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mb-4 small">
               <span className="text-dark">
-                Historial vinculado al correo <strong>{linkedEmail}</strong>
+                {linkedCoopyaUsername ? (
+                  <>
+                    Sesión vinculada con CoopYa <strong>@{linkedCoopyaUsername}</strong>
+                    {linkedEmail && <> ({linkedEmail})</>}
+                  </>
+                ) : (
+                  <>
+                    Historial vinculado al correo <strong>{linkedEmail}</strong>
+                  </>
+                )}
               </span>
               <button
                 type="button"
@@ -147,18 +160,27 @@ export const MisSolicitudesPanel: React.FC<MisSolicitudesPanelProps> = ({
             <div className="border rounded-3 bg-light p-3 mb-4">
               <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <span className="small text-secondary">
-                  ¿Cambiaste de computadora o querés ver tus tickets anteriores?
+                  ¿Querés ver tus tickets anteriores o conectarte desde otro equipo?
                 </span>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-secondary fw-medium"
-                  onClick={() => {
-                    setShowSyncForm((prev) => !prev);
-                    setSyncErrorMsg(null);
-                  }}
-                >
-                  {showSyncForm ? 'Ocultar' : 'Recuperar historial con código'}
-                </button>
+                <div className="d-flex flex-wrap align-items-center gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-coopya-red fw-medium"
+                    onClick={onOpenCoopyaLogin}
+                  >
+                    Iniciar Sesión (CoopYa)
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-secondary fw-medium"
+                    onClick={() => {
+                      setShowSyncForm((prev) => !prev);
+                      setSyncErrorMsg(null);
+                    }}
+                  >
+                    {showSyncForm ? 'Ocultar código' : 'Recuperar con código'}
+                  </button>
+                </div>
               </div>
 
               {showSyncForm && (

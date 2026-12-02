@@ -16,6 +16,7 @@ export interface Ticket {
   colaboradores?: string[];
   creadoPor: string;
   correo?: string;
+  coopyaUsername?: string | null;
   imagenes: string[];
   fechaCreacion: string;
   fechaModificacion: string;
@@ -29,7 +30,7 @@ export interface Ticket {
 export interface CreateTicketInput {
   titulo: string;
   descripcion: string;
-  correo: string;
+  correo?: string;
   prioridad?: string;
   asignar?: string | string[];
   files?: File[];
@@ -53,6 +54,7 @@ export interface RequesterTicket {
 
 export interface RequesterTicketsSession {
   linkedEmail: string | null;
+  linkedCoopyaUsername?: string | null;
   localTicketsCount: number;
   items: RequesterTicket[];
 }
@@ -121,10 +123,21 @@ export interface ReminderRule {
   diasAvisoPrevio: number[];
 }
 
+export interface ReminderCategoryItem {
+  id: string;
+  nombre: string;
+  color: string;
+  orden: number;
+  visible: boolean;
+  creadoEn: string;
+  reminderCount: number;
+}
+
 export interface ReminderItem {
   id: string;
   titulo: string;
   descripcion: string;
+  categoriaId?: string | null;
   asignados: string[];
   estado: ReminderStatus;
   horarioInicio: string;
@@ -149,6 +162,75 @@ export interface HolidayItem {
   nombre: string;
   anio: number;
   creadoEn: string;
+}
+
+export type ImportDateColumn = 'tope' | 'impacto' | 'cobro';
+
+export interface ReminderTemplateItem {
+  id: string;
+  nombre: string;
+  categoriaId?: string | null;
+  color: string;
+  horarioInicio: string;
+  horarioFin?: string | null;
+  repetirCadaMinutos?: number | null;
+  ajusteHabil: BusinessDayAdjustment;
+  diasAvisoPrevio: number[];
+  asignados: string[];
+  palabrasClave: string[];
+  orden: number;
+  creadoEn: string;
+}
+
+export interface CalendarImportPreviewRow {
+  rowIndex: number;
+  producto: string;
+  ente: string;
+  titulo: string;
+  descripcion: string;
+  fechaOriginal?: string | null;
+  fechaFinal?: string | null;
+  fechaAjustada: boolean;
+  fechaCobro?: string | null;
+  fechaImpacto?: string | null;
+  fechaTope?: string | null;
+  templateId?: string | null;
+  templateNombre?: string | null;
+  categoriaId?: string | null;
+  horarioInicio: string;
+  horarioFin?: string | null;
+  repetirCadaMinutos?: number | null;
+  ajusteHabil: BusinessDayAdjustment;
+  diasAvisoPrevio: number[];
+  asignados: string[];
+  isDuplicate: boolean;
+  error?: string | null;
+}
+
+export interface CalendarImportPreviewResponse {
+  rows: CalendarImportPreviewRow[];
+  validCount: number;
+  duplicateCount: number;
+  errorCount: number;
+}
+
+export interface CalendarImportCommitItem {
+  titulo: string;
+  descripcion: string;
+  fecha: string;
+  categoriaId?: string | null;
+  asignados: string[];
+  horarioInicio: string;
+  horarioFin?: string | null;
+  repetirCadaMinutos?: number | null;
+  ajusteHabil: BusinessDayAdjustment;
+  diasAvisoPrevio: number[];
+}
+
+export interface CalendarImportCommitResponse {
+  createdCount: number;
+  skippedDuplicates: number;
+  created: ReminderItem[];
 }
 
 export function normalizeColaboradores(raw?: string | string[] | null): string[] {
