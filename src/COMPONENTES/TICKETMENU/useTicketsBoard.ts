@@ -196,6 +196,95 @@ export function useTicketsBoard() {
     dispatch(fetchAllColumns({ filters, incluirResueltos: showFinished, pageSize: TICKETS_PER_COLUMN }))
   }
 
+  const ensureTicketUnlockedForAction = async (ticket: Ticket, actionLabel: string): Promise<boolean> => {
+    const localLock = locks[String(ticket.id)]
+    if (localLock?.usuario && localLock.usuario.toLowerCase() !== myEmail) {
+      toast.error(`No se puede ${actionLabel}: está siendo editado por ${localLock.usuario}.`)
+      return false
+    }
+
+    try {
+      const lockStatus = await dispatch(checkTicketLock(ticket.id)).unwrap()
+      if (
+        lockStatus.bloqueado &&
+        lockStatus.usuario &&
+        lockStatus.usuario.toLowerCase() !== myEmail
+      ) {
+        toast.error(`No se puede ${actionLabel}: está siendo editado por ${lockStatus.usuario}.`)
+        return false
+      }
+    } catch {
+      // Si falla la consulta de bloqueo puntual, el backend igual validará al guardar
+    }
+
+    return true
+  }
+
+  const handleMoveTicketToColumn = async (ticketId: string, targetColumnId: number) => {
+    const draggedTicket =
+      Object.values(byColumn)
+        .flatMap((col) => col.items)
+        .find((t) => String(t.id) === String(ticketId)) ??
+      tickets.find((t) => String(t.id) === String(ticketId))
+
+    if (!draggedTicket) return
+    const currentCol = Number(draggedTicket.columnId ?? draggedTicket.columna ?? 1)
+    if (currentCol === targetColumnId) return
+
+    const canProceed = await ensureTicketUnlockedForAction(draggedTicket, 'mover el ticket')
+    if (!canProceed) return
+
+    try {
+      dispatch(markTicketAsUpdated(draggedTicket.id))
+      await dispatch(
+        saveTicket({
+          ...draggedTicket,
+          columna: targetColumnId,
+          columnId: targetColumnId,
+        }),
+      ).unwrap()
+      dispatch(
+        fetchAllColumns({
+          filters,
+          incluirResueltos: showFinished,
+          pageSize: TICKETS_PER_COLUMN,
+          silent: true,
+        }),
+      )
+    } catch (error: unknown) {
+      toast.error(typeof error === 'string' ? error : 'No se pudo mover el ticket de columna.')
+    }
+  }
+
+  const handleResolveTicket = async (ticket: Ticket) => {
+    const currentEstado = (ticket.estado || 'abierto').toLowerCase()
+    if (currentEstado === 'resuelto' || currentEstado === 'cerrado') return
+
+    const canProceed = await ensureTicketUnlockedForAction(ticket, 'resolver el ticket')
+    if (!canProceed) return
+
+    try {
+      dispatch(markTicketAsUpdated(ticket.id))
+      await dispatch(
+        saveTicket({
+          ...ticket,
+          estado: 'resuelto',
+        }),
+      ).unwrap()
+      toast.success(`Ticket ${ticket.identificador || `#${ticket.id}`} marcado como resuelto.`)
+      dispatch(
+        fetchAllColumns({
+          filters,
+          incluirResueltos: showFinished,
+          pageSize: TICKETS_PER_COLUMN,
+          silent: true,
+        }),
+      )
+    } catch (error: unknown) {
+      toast.error(typeof error === 'string' ? error : 'No se pudo marcar el ticket como resuelto.')
+    }
+  }
+
   useEffect(() => {
     const handleStreamDeleted = (e: Event) => {
       const customEvent = e as CustomEvent<{ ticketId: string }>
@@ -314,6 +403,8 @@ export function useTicketsBoard() {
     handleUnlockTicket,
     handleTicketCreated,
     handleTicketUpdated,
+    handleMoveTicketToColumn,
+    handleResolveTicket,
     handleConfirmDelete,
   }
 }

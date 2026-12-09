@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import type { AppDispatch } from '../../../REDUX/store'
 import { unmarkTicketAsUpdated } from '../../../REDUX/ticketsSlice'
@@ -27,20 +27,30 @@ export default function Card({
   ticketId,
   onClick, 
   onViewMore, 
+  onResolve,
   onDelete,
   isDeleting = false,
   isRecentlyUpdated = false,
+  isDraggable = false,
+  onDragStartCard,
+  onDragEndCard,
 }: { 
   card: TicketCard; 
   ticketId?: string | number;
   onClick: () => void; 
   onViewMore?: () => void;
+  onResolve?: () => void;
   onDelete?: () => void;
   isDeleting?: boolean;
   isRecentlyUpdated?: boolean;
+  isDraggable?: boolean;
+  onDragStartCard?: (e: React.DragEvent<HTMLDivElement>) => void;
+  onDragEndCard?: () => void;
 }) {
   const dispatch = useDispatch<AppDispatch>();
   const [showDesc, setShowDesc] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const justDraggedAtRef = useRef<number>(0);
   const hasDescription = Boolean(card.description && card.description.trim());
 
   useEffect(() => {
@@ -58,8 +68,25 @@ export default function Card({
         card.isNew ? 'ticket-card-unread' : ''
       } ${
         isDeleting ? 'ticket-card-deleting' : ''
-      } ${isRecentlyUpdated ? 'ticket-card-updated' : ''}`}
-      onClick={isDeleting ? undefined : onViewMore}
+      } ${isRecentlyUpdated ? 'ticket-card-updated' : ''} ${
+        isDragging ? 'ticket-card-dragging' : ''
+      }`}
+      draggable={isDraggable}
+      onDragStart={(e) => {
+        if (!isDraggable) return;
+        setIsDragging(true);
+        onDragStartCard?.(e);
+      }}
+      onDragEnd={() => {
+        setIsDragging(false);
+        justDraggedAtRef.current = Date.now();
+        onDragEndCard?.();
+      }}
+      onClick={() => {
+        if (isDeleting) return;
+        if (Date.now() - justDraggedAtRef.current < 180) return;
+        onViewMore?.();
+      }}
       role="button"
       tabIndex={isDeleting ? -1 : 0}
       onKeyDown={(e) => {
@@ -98,6 +125,7 @@ export default function Card({
           <CardActionsMenu
             ticketTitle={card.title}
             onEdit={onClick}
+            onResolve={onResolve}
             onDelete={onDelete}
             isLockedByOther={card.isLockedByOther}
             lockedBy={card.lockedBy}

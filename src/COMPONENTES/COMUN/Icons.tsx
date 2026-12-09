@@ -417,3 +417,18 @@ export const MessageSquareIcon: React.FC<IconProps> = ({ size = 16, className = 
     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
   </svg>
 );
+
+/** Icono de Check / Resuelto */
+export const CheckCircleIcon: React.FC<IconProps> = ({ size = 14, className = '', ...props }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    {...defaultProps}
+    className={`icon-svg flex-shrink-0 ${className}`}
+    {...props}
+  >
+    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+    <polyline points="22 4 12 14.01 9 11.01" />
+  </svg>
+);

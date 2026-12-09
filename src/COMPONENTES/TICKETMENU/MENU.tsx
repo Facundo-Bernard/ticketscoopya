@@ -35,6 +35,8 @@ export default function Menu() {
     handleUnlockTicket,
     handleTicketCreated,
     handleTicketUpdated,
+    handleMoveTicketToColumn,
+    handleResolveTicket,
     handleConfirmDelete,
   } = useTicketsBoard()
 
@@ -75,6 +77,10 @@ export default function Menu() {
                 onCreateTicket={createModal.openModal}
                 onEditTicket={(ticket) => handleOpenTicket(ticket, true)}
                 onViewTicket={(ticket) => handleOpenTicket(ticket, false)}
+                onResolveTicket={(ticket) => void handleResolveTicket(ticket)}
+                onMoveTicketToColumn={(ticketId, targetColId) =>
+                  void handleMoveTicketToColumn(ticketId, targetColId)
+                }
                 onDeleteTicket={handleRequestDelete}
                 onPageChange={(newPage) => onColumnPageChange(column.id, newPage)}
               />

@@ -38,7 +38,7 @@ body {
   cursor: pointer;
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
+  overflow: visible;
   box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.02);
   animation: card-enter 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   will-change: transform, box-shadow, opacity;
@@ -108,6 +108,10 @@ body {
   pointer-events: none !important;
   animation: ticket-card-delete 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
   overflow: hidden !important;
+}
+
+.ticket-card:has(.card-menu-dropdown) {
+  z-index: 30;
 }
 
 /* Animación de actualización en vivo (cambio de datos o reactivación) */
@@ -1725,4 +1729,36 @@ body {
     flex: 0 0 86vw;
     min-width: 270px;
   }
+}
+
+/* Drag & Drop de tarjetas entre columnas del tablero */
+.ticket-card[draggable='true'] {
+  cursor: grab;
+}
+
+.ticket-card.ticket-card-dragging {
+  opacity: 0.48;
+  transform: scale(0.98);
+  cursor: grabbing;
+}
+
+.board-column-card {
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.board-column-card.board-column-drag-over {
+  background-color: #f8fafc !important;
+  border-color: var(--coopya-navy) !important;
+  box-shadow:
+    0 0 0 2px rgba(0, 43, 94, 0.16),
+    0 8px 20px -6px rgba(15, 23, 42, 0.12) !important;
+}
+
+.card-menu-item.success {
+  color: #15803d;
+}
+
+.card-menu-item.success:hover {
+  background-color: #f0fdf4;
+  color: #166534;
 }

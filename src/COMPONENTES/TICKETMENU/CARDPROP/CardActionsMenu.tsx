@@ -1,9 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { LockIcon, EditIcon, TrashIcon } from '../../COMUN/Icons';
+import { CheckCircleIcon, LockIcon, EditIcon, TrashIcon } from '../../COMUN/Icons';
 
 export interface CardActionsMenuProps {
   ticketTitle: string;
   onEdit: () => void;
+  onResolve?: () => void;
   onDelete?: () => void;
   isLockedByOther?: boolean;
   lockedBy?: string;
@@ -12,6 +13,7 @@ export interface CardActionsMenuProps {
 export const CardActionsMenu: React.FC<CardActionsMenuProps> = ({
   ticketTitle,
   onEdit,
+  onResolve,
   onDelete,
   isLockedByOther = false,
   lockedBy,
@@ -61,6 +63,23 @@ export const CardActionsMenu: React.FC<CardActionsMenuProps> = ({
 
       {menuOpen && (
         <div className="card-menu-dropdown">
+          {onResolve && (
+            <button
+              type="button"
+              className={`card-menu-item success ${isLockedByOther ? 'opacity-50 text-muted' : ''}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (isLockedByOther) return;
+                setMenuOpen(false);
+                onResolve();
+              }}
+              title={isLockedByOther ? `Bloqueado para edición por ${lockedBy}` : 'Marcar ticket como resuelto'}
+            >
+              {isLockedByOther ? <LockIcon size={14} /> : <CheckCircleIcon size={14} />}
+              <span>{isLockedByOther ? 'En edición' : 'Resuelto'}</span>
+            </button>
+          )}
+
           <button
             type="button"
             className={`card-menu-item ${isLockedByOther ? 'opacity-50 text-muted' : ''}`}
