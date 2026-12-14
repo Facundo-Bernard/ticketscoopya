@@ -1,64 +1,53 @@
-# Configuración de Caddy para Frontend Ticketscoopya (Puerto 8085)
+{
+	auto_https off
+	servers {
+		trusted_proxies static 10.16.1.15/32 172.16.0.0/12
+		trusted_proxies_strict
+	}
+}
+
+# Configuracion de Caddy para Frontend Ticketscoopya (Puerto 8085)
 :8085 {
-    root * /srv
-    encode gzip zstd
+	encode zstd gzip
 
-    # Logging estructurado en consola
-    log {
-        output stdout
-        format console
-    }
+	# Logging estructurado en consola
+	log {
+		output stdout
+		format console
+	}
 
-    # Encabezados globales de seguridad (Hardening)
-    header {
-        # Ocultar la firma del servidor web para evitar fingerprinting
-        -Server
+	# Capa 2 (Caddy): headers especificos de la aplicacion y ocultamiento de firma.
+	# HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, rate-limit,
+	# bloqueo de /docs y limite de body quedan centralizados en Nginx (Capa 1).
+	header {
+		-Server
+		-X-Powered-By
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
 
-        # Prevención de ataques MIME-sniffing
-        X-Content-Type-Options "nosniff"
+	# Defensa pasiva minima ante acceso directo
+	@hidden path */.* .*
+	respond @hidden 404
 
-        # Protección contra ataques de Clickjacking
-        X-Frame-Options "DENY"
+	# Proxy inverso hacia el backend FastAPI (preserva IP real y HTTPS desde Nginx)
+	@backend path /api/* /health*
+	handle @backend {
+		reverse_proxy {$BACKEND_URL:http://ticketcoopya-backend:8085} {
+			flush_interval -1
+		}
+	}
 
-        # Control de fuga de información en la cabecera Referer
-        Referrer-Policy "strict-origin-when-cross-origin"
+	# Frontend SPA + PWA con cache inmutable para assets con hash y sin cache en entrypoint/SW
+	handle {
+		root * /srv
 
-        # Restricción de APIs sensibles del navegador
-        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
 
-        # Forzar transporte seguro (HSTS)
-        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
-    }
+		@no_cache path / /index.html /sw.js /service-worker.js /manifest.json /manifest.webmanifest
+		header @no_cache Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
 
-    # Protección contra Payloads excesivos (Anti-DoS)
-    request_body {
-        max_size 10MB
-    }
-
-    # Bloquear acceso a archivos y directorios ocultos (.env, .git, etc.)
-    @hidden {
-        path */.*
-        path .*
-    }
-    respond @hidden 404
-
-    # Bloquear rutas de documentación técnica
-    @docs path /docs* /redoc* /openapi.json
-    respond @docs 404
-
-    # Proxy Inverso hacia el Backend FastAPI en la red asistodo_shared_net
-    @backend path /api/* /health*
-    handle @backend {
-        reverse_proxy {$BACKEND_URL:http://ticketcoopya-backend:8085} {
-            header_up Host {host}
-            header_up X-Real-IP {remote_host}
-            flush_interval -1
-        }
-    }
-
-    # Servir Frontend y fallback SPA para rutas de la aplicación
-    handle {
-        try_files {path} /index.html
-        file_server
-    }
+		try_files {path} /index.html
+		file_server
+	}
 }
