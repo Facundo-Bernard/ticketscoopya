@@ -57,7 +57,7 @@ export const CalendarioRecordatoriosView: React.FC<CalendarioRecordatoriosViewPr
   const [activeBrush, setActiveBrush] = useState<CalendarBrush>({ kind: 'none' });
   const [selectedDayIso, setSelectedDayIso] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [categoryFilters, setCategoryFilters] = useState<string[]>([]);
   const [assigneeFilter, setAssigneeFilter] = useState('all');
 
   const { asignablesRecordatorios } = useCatalogs();
@@ -88,10 +88,10 @@ export const CalendarioRecordatoriosView: React.FC<CalendarioRecordatoriosViewPr
     for (const rem of reminders) {
       if (rem.estado === 'pausado') continue;
 
-      if (categoryFilter === 'uncategorized') {
-        if (rem.categoriaId) continue;
-      } else if (categoryFilter !== 'all') {
-        if (rem.categoriaId !== categoryFilter) continue;
+      if (categoryFilters.length > 0) {
+        const matchesUncat = !rem.categoriaId && categoryFilters.includes('uncategorized');
+        const matchesCat = Boolean(rem.categoriaId && categoryFilters.includes(rem.categoriaId));
+        if (!matchesUncat && !matchesCat) continue;
       }
 
       if (assigneeFilter === 'team') {
@@ -133,7 +133,7 @@ export const CalendarioRecordatoriosView: React.FC<CalendarioRecordatoriosViewPr
     monthIndex,
     holidaySet,
     searchQuery,
-    categoryFilter,
+    categoryFilters,
     assigneeFilter,
     currentUserKeys,
     categoryById,
@@ -210,18 +210,18 @@ export const CalendarioRecordatoriosView: React.FC<CalendarioRecordatoriosViewPr
         assignableOptions={asignablesRecordatorios}
         hasCurrentUser={currentUserKeys.length > 0}
         searchQuery={searchQuery}
-        categoryFilter={categoryFilter}
+        categoryFilters={categoryFilters}
         assigneeFilter={assigneeFilter}
         activeBrush={activeBrush}
         onPrevMonth={handlePrevMonth}
         onNextMonth={handleNextMonth}
         onGoToday={handleGoToday}
         onChangeSearch={setSearchQuery}
-        onChangeCategoryFilter={setCategoryFilter}
+        onChangeCategoryFilters={setCategoryFilters}
         onChangeAssigneeFilter={setAssigneeFilter}
         onClearFilters={() => {
           setSearchQuery('');
-          setCategoryFilter('all');
+          setCategoryFilters([]);
           setAssigneeFilter('all');
         }}
         onChangeBrush={setActiveBrush}

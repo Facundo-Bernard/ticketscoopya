@@ -1,5 +1,6 @@
 import React from 'react';
 import type { OptionItem, ReminderCategoryItem, ReminderTemplateItem } from '../../TYPES';
+import CategoryFilterDropdown from './CategoryFilterDropdown';
 import { MONTH_NAMES } from './calendarUtils';
 
 export type CalendarBrush =
@@ -15,14 +16,14 @@ export interface CalendarToolbarProps {
   assignableOptions: OptionItem[];
   hasCurrentUser: boolean;
   searchQuery: string;
-  categoryFilter: string;
+  categoryFilters: string[];
   assigneeFilter: string;
   activeBrush: CalendarBrush;
   onPrevMonth: () => void;
   onNextMonth: () => void;
   onGoToday: () => void;
   onChangeSearch: (value: string) => void;
-  onChangeCategoryFilter: (value: string) => void;
+  onChangeCategoryFilters: (value: string[]) => void;
   onChangeAssigneeFilter: (value: string) => void;
   onClearFilters: () => void;
   onChangeBrush: (brush: CalendarBrush) => void;
@@ -36,14 +37,14 @@ export const CalendarToolbar: React.FC<CalendarToolbarProps> = ({
   assignableOptions,
   hasCurrentUser,
   searchQuery,
-  categoryFilter,
+  categoryFilters,
   assigneeFilter,
   activeBrush,
   onPrevMonth,
   onNextMonth,
   onGoToday,
   onChangeSearch,
-  onChangeCategoryFilter,
+  onChangeCategoryFilters,
   onChangeAssigneeFilter,
   onClearFilters,
   onChangeBrush,
@@ -51,7 +52,7 @@ export const CalendarToolbar: React.FC<CalendarToolbarProps> = ({
   const isNormal = activeBrush.kind === 'none';
   const isHolidayBrush = activeBrush.kind === 'holiday';
   const hasActiveFilters =
-    searchQuery.trim().length > 0 || categoryFilter !== 'all' || assigneeFilter !== 'all';
+    searchQuery.trim().length > 0 || categoryFilters.length > 0 || assigneeFilter !== 'all';
 
   return (
     <div className="d-flex flex-column gap-2 mb-3">
@@ -97,21 +98,11 @@ export const CalendarToolbar: React.FC<CalendarToolbarProps> = ({
             style={{ width: '185px' }}
           />
 
-          <select
-            className="form-select form-select-sm"
-            aria-label="Filtrar por banco o categoría"
-            value={categoryFilter}
-            onChange={(e) => onChangeCategoryFilter(e.target.value)}
-            style={{ width: 'auto', maxWidth: '180px' }}
-          >
-            <option value="all">Todas las categorías</option>
-            <option value="uncategorized">Sin categoría</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.nombre}
-              </option>
-            ))}
-          </select>
+          <CategoryFilterDropdown
+            categories={categories}
+            selectedIds={categoryFilters}
+            onChange={onChangeCategoryFilters}
+          />
 
           <select
             className="form-select form-select-sm"
