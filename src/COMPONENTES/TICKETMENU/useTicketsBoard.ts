@@ -175,11 +175,32 @@ export function useTicketsBoard() {
   }, [dispatch, columnsStatus])
 
   useEffect(() => {
-    if (status === 'idle') {
-      // Tablero activo: consulta cada columna por separado con skip/limit
+    if (
+      status === 'idle' &&
+      (columnsStatus === 'succeeded' || columnsStatus === 'failed')
+    ) {
+      // Tablero activo: consulta cada columna visible una vez cargada la configuración
       dispatch(fetchAllColumns({ filters, incluirResueltos: false, pageSize: TICKETS_PER_COLUMN }))
     }
-  }, [dispatch, status, filters])
+  }, [dispatch, status, columnsStatus, filters])
+
+  useEffect(() => {
+    if (status === 'idle' || columnsStatus !== 'succeeded') return
+    for (const col of visibleColumns) {
+      if (!byColumn[col.id]) {
+        dispatch(
+          fetchColumnTickets({
+            columna: col.id,
+            page: 1,
+            pageSize: TICKETS_PER_COLUMN,
+            filters,
+            incluirResueltos: showFinished,
+            silent: true,
+          }),
+        )
+      }
+    }
+  }, [dispatch, status, columnsStatus, visibleColumns, byColumn, filters, showFinished])
 
   const handleTicketCreated = () => {
     createModal.closeModal()
