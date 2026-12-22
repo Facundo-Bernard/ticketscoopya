@@ -39,7 +39,7 @@ export function useTicketFilters(incluirResueltos: boolean) {
     (next: ActiveFilters) => {
       setFilters(next)
       startTransition(() => {
-        dispatch(fetchAllColumns({ filters: next, incluirResueltos, pageSize: TICKETS_PER_COLUMN }))
+        dispatch(fetchAllColumns({ filters: next, incluirResueltos, pageSize: TICKETS_PER_COLUMN, resetPage: true }))
       })
     },
     [dispatch, incluirResueltos],
@@ -60,7 +60,7 @@ export function useTicketFilters(incluirResueltos: boolean) {
       setFilters((prev) => {
         const next = { ...prev, ...(patch ?? {}) }
         startTransition(() => {
-          dispatch(fetchAllColumns({ filters: next, incluirResueltos, pageSize: TICKETS_PER_COLUMN }))
+          dispatch(fetchAllColumns({ filters: next, incluirResueltos, pageSize: TICKETS_PER_COLUMN, resetPage: true }))
         })
         return next
       })

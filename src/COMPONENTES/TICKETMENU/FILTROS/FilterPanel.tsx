@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import { useSelector } from 'react-redux'
 import type { RootState } from '../../../REDUX/store'
 import type { ActiveFilters } from './useTicketFilters'
@@ -61,12 +61,67 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   const columns = configuredCols.length > 0 ? configuredCols : TICKET_COLUMNS
   const activeCol = columns.find((c) => String(c.id) === String(filters.columna))
   const activePrio = PRIORIDADES.find((p) => p.value === filters.prioridad)
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current)
+      }
+    }
+  }, [])
+
+  const handleQuickSearchChange = (value: string) => {
+    onChange({ q: value })
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current)
+    }
+    searchDebounceRef.current = setTimeout(() => {
+      searchDebounceRef.current = null
+      onApply({ q: value })
+    }, 300)
+  }
+
+  const handleQuickSearchClear = () => {
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current)
+      searchDebounceRef.current = null
+    }
+    onApply({ q: '' })
+  }
+
+  const handleQuickSearchSubmit = () => {
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current)
+      searchDebounceRef.current = null
+    }
+    onApply()
+  }
 
   return (
     <div className="filter-bar-wrapper">
       {/* ── Trigger row ── */}
       <div className="filter-trigger-row">
         <div className="filter-trigger-left">
+          <div className="filter-input-icon-wrapper" style={{ width: '275px', maxWidth: '100%' }}>
+            <svg className="filter-input-icon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+            </svg>
+            <input
+              id="filter-q-quick"
+              type="search"
+              className="filter-input filter-input--with-icon"
+              placeholder="Buscar por ID (TCK-1052) o título…"
+              aria-label="Buscar tickets por ID (ej. TCK-1052), título o descripción"
+              value={filters.q}
+              onChange={(e) => handleQuickSearchChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleQuickSearchSubmit()
+                if (e.key === 'Escape' && filters.q) handleQuickSearchClear()
+              }}
+            />
+          </div>
+
           <button
             id="filter-toggle-btn"
             type="button"
@@ -106,7 +161,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                   <button
                     type="button"
                     aria-label="Quitar filtro de texto"
-                    onClick={() => onApply({ q: '' })}
+                    onClick={handleQuickSearchClear}
                   >
                     ×
                   </button>
@@ -187,29 +242,6 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       >
         <div className="filter-collapse-inner">
           <div className="filter-panel-content">
-            {/* Búsqueda libre */}
-            <div className="filter-group">
-              <label className="filter-label" htmlFor="filter-q">
-                Buscar
-              </label>
-              <div className="filter-input-icon-wrapper">
-                <svg className="filter-input-icon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
-                  <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
-                </svg>
-                <input
-                  id="filter-q"
-                  type="search"
-                  className="filter-input filter-input--with-icon"
-                  placeholder="Título o descripción…"
-                  value={filters.q}
-                  onChange={(e) => onChange({ q: e.target.value })}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') onApply()
-                  }}
-                />
-              </div>
-            </div>
-
             {/* Prioridad */}
             <div className="filter-group">
               <span className="filter-label">Prioridad</span>
